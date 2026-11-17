@@ -4,7 +4,7 @@
     "domain": "www.zupilo.net",
     "tagline": "Good games. Great breaks. Play free online, on any device.",
     "ga": "G-XJVV1PM7D5",
-    "adsense": "ca-pub-3338178325446150",
+    "adsense": "ca-pub-2912341234436825",
     "consent": {
       "enabled": true,
       "cmp": "google",
@@ -136,7 +136,7 @@
         "casual",
         "mobile"
       ],
-      "description": "Cast spells and sort magical potions in this enchanting sorting puzzle adventure. Brew, pour, and organize enchanted flasks across mystical levels.",
+      "description": "Sort one color per bottle in this two-tap pouring puzzle. The opening board teaches you to finish a bottle by combining two red layers.",
       "controls": [
         "Tap a flask, then tap another to pour.",
         "Sort each flask to a single color.",
@@ -168,7 +168,8 @@
           "a": "Progress is saved in your browser only, so clearing browser data may reset it."
         }
       ],
-      "banner": "wizardsort-banner.webp"
+      "banner": "wizardsort-banner.webp",
+      "alternateOf": "puzzlewatersort"
     },
     {
       "slug": "royalmatcher",
@@ -402,11 +403,11 @@
         "mobile",
         "reaction"
       ],
-      "description": "Steer a hungry little snake around the board, gobbling up nuts to grow longer while dodging the walls and your own tail.",
+      "description": "Guide a purple snake across a stepped platform to a single nut. Level 1 teaches you to drop into a dip, turn upward, then cross the last ledge.",
       "controls": [
-        "Swipe or use the arrow keys to steer the snake.",
-        "Eat the nuts to grow longer and raise your score.",
-        "Avoid running into the walls or your own tail."
+        "Choose the first unlocked tile after pressing Play.",
+        "Use the directional pad to move the snake one step at a time.",
+        "Move right through the dip, turn upward at the ledge, then move right to the nut."
       ],
       "entry": "index.html",
       "cover": "nutssnake.webp",

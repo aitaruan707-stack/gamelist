@@ -213,3 +213,21 @@ section[id], #game-controls { scroll-margin-top: calc(var(--header-h) + 20px); }
 @media (max-width: 420px) { :root { --gutter: 16px; } .welcome h1 { font-size: 33px; } .spotlight-main { min-height: 280px; padding: 22px; } .spotlight-main h2 { font-size: 34px; } .spotlight-main .spotlight-copy { width: 54%; } .spotlight-art { width: 41%; right: 4%; } .spotlight-main p { font-size: 10px; max-width: 150px; } .spotlight-caption { right: 18px; bottom: 14px; font-size: 7px; } .spotlight-stack .spotlight { min-height: 160px; padding: 15px; } .spotlight-stack h2 { font-size: 21px; } .spotlight-stack .spotlight-art { width: 31%; right: 12px; } .play-perks span { font-size: 8px; } .section-head h2 { font-size: 23px; } .card .title { font-size: 11px; min-height: 31px; } .card .meta { font-size: 8px; } .grid { gap: 19px 10px; } .section-count { font-size: 10px; min-width: 23px; height: 21px; } .surprise-btn { font-size: 10px; gap: 6px; } }
 @media (pointer: coarse) { .card-favorite { opacity: 1; min-width: 32px; min-height: 32px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+/* Game pages lead with the publisher's guide and keep the player directly reachable. */
+.game-brief { align-items: end; display: flex; flex-wrap: wrap; gap: 16px 24px; justify-content: space-between; margin: 18px 0 20px; padding: 20px 24px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--bg-soft); }
+.game-brief-copy { flex: 1 1 300px; }
+.game-brief h1 { margin: 0 0 6px; font-size: clamp(1.55rem, 3vw, 2.15rem); line-height: 1.2; }
+.game-brief p { margin: 0; color: var(--text-dim); }
+.game-brief .eyebrow { margin-bottom: 6px; color: var(--primary); }
+.game-brief-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#play { scroll-margin-top: calc(var(--header-h) + 14px); }
+.home-editorial { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.home-editorial a { display: block; border: 1px solid var(--line); background: var(--bg-soft); padding: 14px 16px; border-radius: var(--radius); }
+.home-editorial a:hover { border-color: var(--primary); }
+.home-editorial h3 { font-size: 1rem; margin: 0 0 6px; }
+.home-editorial p { color: var(--text-dim); font-size: .875rem; margin: 0; }
+@media (max-width: 680px) {
+  .game-brief { padding: 16px; }
+  .game-brief-copy { flex-basis: 100%; }
+}

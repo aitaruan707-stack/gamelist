@@ -97,7 +97,7 @@ html.tz-standalone body {
 }
 
 /* ---------- side rails ----------
-   The empty space beside the phone becomes an ad column (left) and a more-games column (right).
+   The space beside the phone holds a right-hand recommendations column.
    The row is fixed and spans the viewport, with an invisible hole in the middle exactly as wide as
    the stage; pointer-events stay off over the hole so the game keeps every click. */
 #tz-aside {
@@ -119,10 +119,8 @@ html.tz-standalone body {
 
 #tz-aside > * { pointer-events: auto; }
 #tz-aside .tz-hole { flex: none; width: var(--tz-w, 100vw); pointer-events: none; }
-#tz-ad, #tz-rec { flex: none; width: 300px; }
+.tz-balance, #tz-rec { flex: none; width: 300px; }
 
-#tz-ad { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 250px; }
-#tz-ad ins, #tz-ad iframe, #tz-ad > div { max-width: 100%; }
 
 .tz-eyebrow {
   margin: 0;

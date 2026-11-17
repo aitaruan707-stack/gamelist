@@ -721,6 +721,16 @@
       "permanent": true
     },
     {
+      "source": "/g/wizardsort.html",
+      "destination": "/hyper-feed/puzzlewatersort/game.html",
+      "permanent": true
+    },
+    {
+      "source": "/hyper-feed/wizardsort/game.html",
+      "destination": "/hyper-feed/puzzlewatersort/game.html",
+      "permanent": true
+    },
+    {
       "source": "/g/:slug.html",
       "destination": "/hyper-feed/:slug/game.html",
       "permanent": true

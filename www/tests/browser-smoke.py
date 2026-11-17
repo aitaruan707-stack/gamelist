@@ -3,6 +3,7 @@ Requires Python Playwright + Chromium and the static preview server.
 Run: python3 tests/browser-smoke.py --url http://localhost:8125
 """
 import argparse
+from urllib.parse import urlparse
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -14,12 +15,17 @@ shots = Path(args.screenshots); shots.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     context = browser.new_context(viewport={'width': 1440, 'height': 1040})
-    # Keep preview QA out of live analytics. The inline tag and event queue still run.
-    context.route('https://**/*', lambda route: route.fulfill(status=200, body=''))
+    # Keep third-party requests out of QA, whether running against preview or production.
+    def route_external(route):
+        if urlparse(route.request.url).hostname == urlparse(args.url).hostname:
+            route.continue_()
+        else:
+            route.fulfill(status=200, body='')
+    context.route('https://**/*', route_external)
     page = context.new_page(); errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(args.url, wait_until='networkidle'); page.evaluate('document.fonts.ready')
-    expect(page.locator('#all-grid .card')).to_have_count(20)
+    expect(page.locator('#all-grid .card')).to_have_count(19)
     expect(page.locator('#recent')).to_be_hidden()
     expect(page.locator('[rel=canonical]')).to_have_attribute('href', 'https://www.zupilo.net/')
     assert page.evaluate("Array.from(dataLayer).filter(x=>x[0]==='config' && x[1]==='G-XJVV1PM7D5').length") == 1
@@ -35,11 +41,15 @@ with sync_playwright() as p:
     page.get_by_role('button', name='Clear search').click(); expect(search).to_have_value('')
     search.press('Enter'); assert page.url.rstrip('/') == args.url.rstrip('/'), 'Blank search must not open an old suggestion'
 
+    search.fill('wizard sort'); expect(page.locator('#search-results a')).to_have_count(1)
+    expect(page.locator('#search-results a')).to_have_attribute('href', '/hyper-feed/puzzlewatersort/game.html')
+    page.get_by_role('button', name='Clear search').click()
+
     # Counts, pressed states and sorting agree with the actual catalogue.
     page.locator('[data-cat=action]').click(); expect(page.locator('#all-grid .card')).to_have_count(4)
     expect(page.locator('[data-cat=action]')).to_have_attribute('aria-pressed', 'true')
     page.locator('[data-cat=arcade]').click(); expect(page.locator('#all-grid .card')).to_have_count(2)
-    page.locator('[data-cat=puzzle]').click(); expect(page.locator('#all-grid .card')).to_have_count(14)
+    page.locator('[data-cat=puzzle]').click(); expect(page.locator('#all-grid .card')).to_have_count(13)
     page.locator('[data-cat=all]').click()
     page.locator('#game-sort').select_option('az')
     expect(page.locator('#all-grid .card').first).to_have_attribute('data-slug', 'acestrike')
@@ -75,7 +85,7 @@ with sync_playwright() as p:
 
     # Fresh mobile visit, tap targets, search overlay and navigation.
     mobile = browser.new_context(viewport={'width':390,'height':844}, is_mobile=True, has_touch=True)
-    mobile.route('https://**/*', lambda route: route.fulfill(status=200, body=''))
+    mobile.route('https://**/*', route_external)
     phone = mobile.new_page(); phone.on('pageerror', lambda error: errors.append(str(error)))
     phone.goto(args.url, wait_until='networkidle'); phone.evaluate('document.fonts.ready')
     phone.screenshot(path=str(shots / 'mobile-home.png'))
@@ -88,9 +98,10 @@ with sync_playwright() as p:
     phone.get_by_role('combobox', name='Search games').press('Enter')
     phone.wait_for_url('**/hyper-feed/**/game.html')
     expect(phone.locator('.bottomnav')).to_be_visible()
-    game_box = phone.locator('.phone-frame').bounding_box()
-    nav_box = phone.locator('.bottomnav').bounding_box()
-    assert game_box['y'] + game_box['height'] <= nav_box['y'], 'Mobile game must stay above the fixed navigation'
+    expect(phone.get_by_role('heading', level=1)).to_be_in_viewport()
+    phone.get_by_role('link', name='Play game', exact=True).click()
+    assert urlparse(phone.url).fragment == 'play'
+    phone.wait_for_function("""() => document.querySelector('.phone-frame').getBoundingClientRect().bottom <= document.querySelector('.bottomnav').getBoundingClientRect().top""")
     phone.goto(args.url + '/#recent', wait_until='networkidle')
     expect(phone.locator('#recent')).to_be_visible()
 
@@ -99,9 +110,17 @@ with sync_playwright() as p:
         page.set_viewport_size({'width':width,'height':900})
         page.goto(args.url, wait_until='networkidle')
         assert not page.evaluate('document.documentElement.scrollWidth > innerWidth'), f'Overflow at {width}'
+    page.evaluate("""() => {
+        localStorage.setItem('tapzens:favorites', JSON.stringify(['wizardsort', 'puzzlewatersort']));
+        localStorage.setItem('tapzens:recent', JSON.stringify([{id:'wizardsort',ts:1}]));
+    }""")
+    page.reload(wait_until='networkidle')
+    expect(page.locator('#fav-grid .card')).to_have_count(1)
+    expect(page.locator('#fav-grid .card')).to_have_attribute('data-slug', 'puzzlewatersort')
+    expect(page.locator('#continue-grid .card')).to_have_attribute('data-slug', 'puzzlewatersort')
     # Malformed local storage cannot break the site or the catalogue.
     page.evaluate("localStorage.setItem('tapzens:favorites', '{}'); localStorage.setItem('tapzens:recent', 'invalid')")
-    page.reload(wait_until='networkidle'); expect(page.locator('#all-grid .card')).to_have_count(20)
+    page.reload(wait_until='networkidle'); expect(page.locator('#all-grid .card')).to_have_count(19)
     assert not errors, errors
     print('Passed: search keyboard flow, 3 category filters, 3 sort modes, favorite persistence/removal, real game canvas, recent games, analytics queue, all page templates, mobile navigation, 7 breakpoints, malformed storage.')
     print('Screenshots:', shots)

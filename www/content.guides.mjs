@@ -13,7 +13,10 @@
  *
  * Rendered by build.mjs; never fetched at runtime.
  */
+import { FIRST_ROUNDS } from './content.first-rounds.mjs';
+
 export const GUIDES = {
+  ...FIRST_ROUNDS,
 
   puzzleyarnfun: {
     verdict: 'A colour-ordering puzzle played on a board of yarn-wound posts, with a knit-textured guide grid that starts at 0% — not the match-3 its catalogue blurb claims, and there is no cat anywhere on screen.',
@@ -859,17 +862,17 @@ export const GUIDES = {
 export const CAT_COPY = {
 
   puzzle: {
-    lead: 'Twelve puzzle games here, and the interesting part is that they share almost no mechanics: sorting, matching, merging, routing and shooting a bubble all live under the same label. Every one of them draws a portrait board.',
+    lead: 'Sorting, matching, merging, routing and shooting a bubble all live under the same label here. Every one of them draws a portrait board.',
     body: [
-      'Four of the twelve are sorting puzzles, and they sort different stuff. Hue & Brew — listed here as Puzzle: Water Sort — pours coloured drinks between glass tubes until each tube holds one colour, and gives you three charges each of shuffle, undo and a bottle tool. Puzzle Hex is the same idea with hardware: hex nuts moved between threaded bolts, with an undo button the game labels "Revoke". Puzzle Yarn Fun sorts yarn off a hexagonal board into spool lanes, and its tutorial line is literally "First check order colors". Spin Screw Jam does it with screws and overlapping plates, filing each colour into a box with three holes.',
+      'Start with four kinds of sorting puzzles. Hue & Brew — listed here as Puzzle: Water Sort — pours coloured drinks between glass tubes until each tube holds one colour, and gives you three charges each of shuffle, undo and a bottle tool. Puzzle Hex is the same idea with hardware: hex nuts moved between threaded bolts, with an undo button the game labels "Revoke". Puzzle Yarn Fun sorts yarn off a hexagonal board into spool lanes, and its tutorial line is literally "First check order colors". Spin Screw Jam does it with screws and overlapping plates, filing each colour into a box with three holes.',
       'Three are matching puzzles that only look alike. Royal Matcher is the only true swap-three here: an eight-by-eight grid, a printed goal of 8 flowers and 7 castles, and 22 steps to do it in. Smash Blocks, filed under arcade, sends tapped tiles into a three-slot tray. Chroma Jam sits between the two: tap coloured blocks off a tray into matching side racks, with 05:00 on the clock.',
       'Two are planning puzzles. Arrow Maze Solve is a single wiring-diagram board with a five-minute clock, three hearts and a zoom slider under the puzzle. Block Puzzle: Save Girl makes you program a route — the rule is printed as "Box moves arrow way" — while a segmented dragon crawls along the same track toward a princess, so the timer is something you can see coming.',
-      'The last three are harder to classify, which is why they are worth trying first. Satisfying Stack is a merge game on a four-by-four tray where you "Tap to Choose" and then Push or Merge toward milestones at 5, 6, 7, 8 and 10. Bubble Safari is a bubble shooter with a shot budget in the reticle and four ad-charged power-ups. Wizard Sort is listed as a separate entry but is the same build as Hue & Brew down to its level files, so read the Water Sort page for what it actually plays like.'
+      'For a change of pace, try a merge board, a bubble shooter or a route puzzle. Satisfying Stack is a merge game on a four-by-four tray where you "Tap to Choose" and then Push or Merge toward milestones at 5, 6, 7, 8 and 10. Bubble Safari is a bubble shooter with a shot budget in the reticle and four ad-charged power-ups. Nuts Snake turns direction inputs into a route: drop into the first dip, climb beside the far ledge, then head for the nut.'
     ],
     faq: [
       { q: 'Which of these is a real match-3?', a: 'Royal Matcher is the only swap-three: an eight-by-eight grid of five tile types with a collection goal and a step budget printed in the header. Smash Blocks matches in threes but does not swap tiles, and Puzzle Yarn Fun is a colour-sort despite what its blurb says.' },
       { q: 'Which puzzle games are timed?', a: 'Chroma Jam counts down from 05:00 and Arrow Maze Solve from 04:55. Block Puzzle: Save Girl has no clock but sends a dragon along the track instead. The rest are untimed.' },
-      { q: 'Do any of them need landscape?', a: 'No. All twelve draw a portrait canvas. Five games in this catalogue were filed as landscape until we captured them, and every one of those entries was wrong.' },
+      { q: 'Do any of them need landscape?', a: 'No. The current puzzle catalogue uses portrait frames. Five games in this catalogue were filed as landscape until we captured them, and every one of those entries was wrong.' },
       { q: 'Which is hardest?', a: 'On the evidence of the first board, Arrow Maze Solve — it is the only one that charges you for help, with hints priced at 200, 300 and 400 coins against a starting balance of 1000, and it puts three lives and a clock on the same screen.' },
       { q: 'Is Wizard Sort a different game from Puzzle: Water Sort?', a: 'Not in the builds we ship. The two folders share identical level data and the same on-screen title, "Hue & Brew"; only the wrapper differs. The Water Sort guide describes both.' }
     ]

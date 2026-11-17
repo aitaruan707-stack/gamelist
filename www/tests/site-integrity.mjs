@@ -25,8 +25,9 @@ for (const url of urls) {
   assert.ok(!/Tapzens|tapzens\.com|G-06KHTP8DZZ/.test(html), `${path}: stale public identity`);
   assert.equal((html.match(/id="games-data"/g) || []).length, 1, `${path}: one catalogue`);
   const data = JSON.parse(html.match(/<script type="application\/json" id="games-data">(.*?)<\/script>/s)[1]);
-  assert.equal(data.games.length, games.length, `${path}: search the whole catalogue`);
-  assert.equal((html.match(/googletagmanager.com\/gtag\/js\?id=G-XJVV1PM7D5/g) || []).length, 1, `${path}: one analytics tag`);
+  assert.equal(data.games.length, games.filter(game => !game.alternateOf).length, `${path}: search the whole catalogue`);
+  const analytics = !['privacy-policy.html', 'terms-of-service.html'].includes(path);
+  assert.equal((html.match(/googletagmanager.com\/gtag\/js\?id=G-XJVV1PM7D5/g) || []).length, Number(analytics), `${path}: one analytics tag`);
   for (const [, json] of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)) JSON.parse(json);
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
   assert.equal(new Set(ids).size, ids.length, `${path}: IDs must be unique`);
@@ -39,7 +40,7 @@ for (const game of games) {
   const raw = read(`hyper-feed/${game.slug}/index.html`);
   assert.equal((raw.match(/<!-- Zupilo standalone shell:/g) || []).length, 1, `${game.slug}: one shell`);
   assert.ok(raw.includes('<meta name="robots" content="noindex, follow">'));
-  assert.ok(raw.includes(`<link rel="canonical" href="${origin}/hyper-feed/${game.slug}/game.html">`));
+  assert.ok(raw.includes(`<link rel="canonical" href="${origin}/hyper-feed/${game.alternateOf || game.slug}/game.html">`));
   assert.ok(read(`g/${game.slug}.html`).includes('noindex, follow'));
 }
 assert.ok(read('404.html').includes('<meta name="googlebot" content="noindex, follow">'));

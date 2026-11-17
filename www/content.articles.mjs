@@ -149,8 +149,8 @@ export const ARTICLES = [
       {
         h: 'Advertising and consent, honestly',
         p: [
-          'This site is funded by advertising, and we run it through a Google-certified consent management platform. What that means in practice: on your first visit you are asked to choose your ad-privacy preference; your choice is saved on your device; ad code does not run before you answer; and you can change your mind at any time from the “Manage consent” and “Ad privacy settings” links in the footer.',
-          'Ads are served on the pages around the games, not inside them. The game bundles themselves are third-party HTML5 builds and can carry their own code for rewarded-video bonuses — the “watch an ad for a hint” option some levels offer. That is optional and you can always decline it and keep playing.',
+          'Zupilo currently has AdSense ad serving turned off. The privacy policy explains the separate Google Analytics tag, which has analytics storage and use for advertising turned off.',
+          'Some game packages keep their original “watch a video” buttons for hints or extra tools. A button can remain on screen even when no video can play. Use the standard controls if the bonus is unavailable.',
           'Being upfront about this is deliberate. If a site running ads does not tell you where the ads are or how to change your consent, that is a reason to leave.'
         ]
       },
@@ -165,7 +165,7 @@ export const ARTICLES = [
         h: 'The real risks, which are smaller but not zero',
         p: [
           'Sandboxing handles the dramatic threats. What is genuinely worth caring about on a free game site is different and more mundane: aggressive ad layouts that are hard to distinguish from the game, pages that pretend to be a download button, and pop-unders on sites that are not run carefully.',
-          'Our approach is to keep the game area free of clickable decoration and to place advertising in fixed positions with a visible label. If you ever see something on Zupilo that looks like a fake play button, a fake update notice, or a warning that your device is infected, treat it as hostile, do not click it, and tell us at the contact address — an ad network occasionally serves something that should not have passed review, and a report is the fastest way for it to be pulled.'
+          'Our approach is to keep the game area free of site advertising and distinguish playback controls from ordinary links. If you ever see something on Zupilo that looks like a fake play button, a fake update notice, or a warning that your device is infected, treat it as hostile, do not click it, and tell us at the contact address.'
         ]
       }
     ],
@@ -197,14 +197,14 @@ export const ARTICLES = [
       {
         h: '2. Orientation is a design decision we do not override',
         p: [
-          'Each game declares whether it is portrait or landscape, and we keep that. Portrait games are thumb-designed vertical puzzles and shooters; landscape games are the wide battlefields — Tank Era, Ace Strike, Arrow Maze Solve and Shift Dash Reac. We do not letterbox a landscape game into a portrait frame to make the site look uniform, because it makes the game worse.'
+          'We choose the playing frame from the browser version, not the cover art. For example, Ace Strike uses a vertical stream of targets, while LihuaDoku needs enough width for its tile grid. Compare the screenshots on each game page to see where the controls sit.'
         ]
       },
       {
         h: '3. A tracker and ad-tag scan runs at build time',
         p: [
           'The site generator scans every delivered code file and reports analytics and advertising identifiers it finds, separated into what actually loads in a browser versus what is only reachable inside a native app wrapper. This is not decoration — running the audit on the current catalogue reads 361 code files and reports ten distinct ad or tracking identifiers, of which one loads on the web.',
-          'That number is the practical reason the audit exists. Game bundles in this category were originally built for mobile app stores and carry their ad-network configuration in the code. It sits inert in a browser build, but we want to know it is there rather than assume it is not. When a page-level Google Analytics tag turned up inside six game entries during a recent build, that is exactly what surfaced it, and those tags were removed so that no analytics run outside the consent prompt.'
+          'That number is the practical reason the audit exists. Game bundles in this category were originally built for mobile app stores and carry their ad-network configuration in the code. It sits inert in a browser build, but we want to know it is there rather than assume it is not. When a page-level Google Analytics tag turned up inside six game entries during a recent build, that is exactly what surfaced it, and those tags were removed to keep site-level measurement out of the embedded games.'
         ]
       },
       {
@@ -236,7 +236,7 @@ export const ARTICLES = [
     kicker: 'Playing better',
     minutes: 5,
     intro: [
-      'Of the eighteen games on Zupilo, thirteen are portrait and five are landscape. That split is not a stylistic preference of ours — it is inherited from how each game was built, and it changes what the game asks from your hands. Playing a landscape game one-handed, or expecting a portrait shooter to use a wide field, is most of the reason people decide a game is bad when it is really just held wrong.',
+      'The current Zupilo catalogue uses portrait play frames. Keep the phone upright for the layouts described here; other browser games may use wide screens with different controls.',
       'The underlying difference is how many simultaneous inputs you have available and how much of the screen you can see at once.'
     ],
     sections: [
@@ -244,14 +244,14 @@ export const ARTICLES = [
         h: 'What portrait is actually good for',
         p: [
           'Portrait puts the play area in front of your thumb’s natural arc and leaves the top of the screen for information. That is why every sorting and stacking puzzle here is portrait: the board is above, the tray or the launcher is below, and a move is a vertical trip between two regions your thumb reaches without your hand moving.',
-          'Portrait games also survive being played badly. Standing in a doorway, holding a phone in one hand with a coffee in the other — the games that work there are the ones where the only verbs are tap and short drag. On our site that is Puzzle Yarn Fun, Water Sort, Wizard Sort, Chroma Jam, Spin Screw Jam, Puzzle Hex, Satisfying Stack and Royal Matcher.'
+          'Portrait games also survive being played badly. Standing in a doorway, holding a phone in one hand with a coffee in the other — the games that work there are the ones where the only verbs are tap and short drag. On our site that is Puzzle Yarn Fun, Water Sort, Chroma Jam, Spin Screw Jam, Puzzle Hex, Satisfying Stack and Royal Matcher.'
         ]
       },
       {
         h: 'What landscape buys, and what it costs',
         p: [
-          'Landscape exists when the game needs horizontal space that cannot be squeezed. A wide battlefield where enemies approach from several directions needs lateral room, and the controls need a thumb on each side of the screen — Tank Era puts driving on one side and guns on the other, which simply does not fit a portrait layout. Ace Strike has the same requirement plus a joystick. Arrow Maze Solve needs a wide grid so a route that doubles back stays readable, and Shift Dash Reac needs vertical sight distance to telegraph what is coming.',
-          'The cost is that landscape demands two hands and a stable hold. Playing a landscape game on a bus, one-handed, is the most common way to decide you are bad at it. If a game on this site feels unfair specifically on a phone, check whether it is one of the five landscape titles and give it both thumbs.'
+          'Landscape exists when the game needs horizontal space that cannot be squeezed. A wide battlefield can benefit from room on either side and space for separate controls. Zupilo examples play differently: Ace Strike combines automatic fire with a swipe control, and Arrow Maze Solve provides a zoom slider so you can follow overlapping paths in a vertical frame.',
+          'The cost is that landscape demands two hands and a stable hold. Playing a landscape game on a bus, one-handed, is the most common way to decide you are bad at it. If play feels cramped, use the on-screen controls and check whether the site offers a larger standalone view.'
         ]
       },
       {
@@ -271,7 +271,7 @@ export const ARTICLES = [
         h: 'Playing on a desktop, tablet or a big phone',
         p: [
           'Nothing here is tuned for a specific screen size, and a large tablet or monitor gives you the same board rather than a scaled-down one. The real change is input: portrait tap-and-drag games are usually slightly better with a mouse, because a click-drag is more precise than a thumb on glass, while reflex games are usually better on a phone because the touch target is the whole side of the screen.',
-          'There are no keyboard bindings for the pointer-driven puzzles, so a desktop player should expect a mouse-only experience. The one documented exception is Ace Strike, which accepts arrow keys in place of the joystick.'
+          'There are no keyboard bindings for the pointer-driven puzzles, so a desktop player should expect a mouse-only experience. Nuts Snake accepts directional-key input as well as the on-screen pad.'
         ]
       },
       {
@@ -308,10 +308,10 @@ export const ARTICLES = [
         ]
       },
       {
-        h: 'Advertising, and the consent screen',
+        h: 'Advertising and optional game buttons',
         p: [
-          'The site runs display advertising around the games, served through Google AdSense behind a consent prompt that appears on a first visit. The prompt asks the visitor to accept or manage ad-privacy choices. A child will usually tap through it; whatever they choose is stored on the device and can be changed later from the “Manage consent” link in the footer.',
-          'Ads appear on the page, not inside the game canvas. If you would prefer the choice to be made by you rather than by a child, set it once yourself on the device before handing it over — and note that clearing browsing data brings the prompt back.'
+          'Zupilo currently disables AdSense ad serving. Some games still display video or shop buttons from their original menus.',
+          'Start with a title’s screenshots or try a round yourself to check what the game shows. The privacy policy covers the site’s Google Analytics settings.'
         ]
       },
       {
@@ -324,7 +324,7 @@ export const ARTICLES = [
       {
         h: 'Content, game by game',
         p: [
-          'Nothing on the site is graphic or adult. Conflict imagery is confined to the four action titles: Zombie Down, a cartoon shooter against a horde, plus Tank Era, Ace Strike and Hunter: Evolve Uprising, which are vehicle and fantasy combat with no graphic detail. If cartoon violence is a line for you, the puzzle category — twelve of the eighteen games — has no conflict at all.',
+          'Nothing on the site is graphic or adult. Conflict imagery is confined to the four action titles: Zombie Down, a cartoon shooter against a horde, plus Tank Era, Ace Strike and Hunter: Evolve Uprising, which are vehicle and fantasy combat with no graphic detail. If cartoon violence is a line for you, start by checking screenshots and controls in the puzzle category.',
           'The puzzle games also happen to be the good ones. Sorting, stacking and routing games are sequenced reasoning under a mild time pressure, which is a genuine cognitive activity, and the difficulty curves are steep enough to stay interesting for an adult.'
         ]
       },
@@ -334,14 +334,14 @@ export const ARTICLES = [
           'None of these are Zupilo-specific; they are browser and device controls that apply wherever a child is playing on the web.'
         ],
         list: [
-          'Use your browser’s profile or a supervised account so the site’s consent choice is one you made.',
+          'Use a supervised browser profile if you want to limit what sites can be opened.',
           'Turn off saving payment methods in the browser for that profile. It is a good habit independent of this site.',
           'Set a screen-time limit on the browser app itself if you want a natural end to a session; there is nothing on our side that will do it for you.',
           'Bookmark the specific games you have approved rather than leaving the home page open, so browsing the catalogue is not unsupervised.'
         ]
       }
     ],
-    closing: 'The honest summary: no accounts, no contact, no payments, advertising behind a consent prompt you control, and a handful of cosmetic shop buttons left over from the games’ app-store origins. If any of that is a problem for your household, the puzzle category is a clean place to stay.',
+    closing: 'Pick a game by reading its controls and looking at its screenshots. Check the first round together if optional video buttons, cartoon combat or a timer matter to your household.',
     links: [
       { label: 'All Puzzle games', href: '/c/puzzle.html' },
       { label: 'Privacy Policy', href: '/privacy-policy.html' },

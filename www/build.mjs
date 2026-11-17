@@ -33,7 +33,12 @@ const pad2 = (n) => (n < 10 ? '0' : '') + n;
 const dist = (p) => join(ROOT, p);
 
 const data = read('games.json');
-const games = data.games;
+const allGames = data.games;
+const games = allGames.filter(g => !g.alternateOf);
+const alternateGames = allGames.filter(g => g.alternateOf);
+if (alternateGames.some(g => !games.some(primary => primary.slug === g.alternateOf))) {
+  throw new Error('An alternate game must point to a primary catalogue game');
+}
 const SITE = data.site;
 
 /* ---------- paths ---------- */
@@ -125,7 +130,7 @@ function copyAvatars() {
 
 /* ---------- shared markup ---------- */
 function coverUrl(g) { return g.cover ? `/assets/covers/${g.cover}` : `/assets/covers/${g.slug}.svg`; }
-function detailUrl(g) { return `/hyper-feed/${g.slug}/game.html`; }
+function detailUrl(g) { return `/hyper-feed/${g.alternateOf || g.slug}/game.html`; }
 function playUrl(g) { return `/hyper-feed/${g.slug}/index.html`; }
 
 /* Legacy /g/{slug}.html SEO URLs now live under /hyper-feed/{slug}/game.html. The old path
@@ -173,25 +178,13 @@ function allTags() {
   }
   return [...m.values()].sort((a, b) => b.count - a.count);
 }
-function featuresFor(g) {
-  const t = (g.tags || []).join(' ');
-  const f = ['Instant play in your browser — no download or install.'];
-  if (/sort|stack|match|block|hex/.test(t)) f.push('Hundreds of hand-crafted levels with a smooth difficulty curve.');
-  else if (/shooter|tank|zombie|battle|dash|reaction/.test(t)) f.push('Fast-paced action with responsive touch controls.');
-  else f.push('Easy to learn, hard to master gameplay.');
-  if (/casual|relax|satisfying|sort/.test(t)) f.push('Relaxing visuals and deeply satisfying feedback.');
-  else f.push('Vibrant art and satisfying feedback on every move.');
-  f.push('Optimized for phones, tablets and desktops.');
-  f.push('Free forever — no paywalls, no forced sign-ups.');
-  return f.slice(0, 5);
-}
 const HOME_FAQ = [
   { q: 'Are the games on Zupilo really free?', a: 'Yes — every game is free to play in your browser with no downloads, no sign-ups and no paywalls. Zupilo is supported without ever charging players.' },
   { q: 'Do I need to install anything to play?', a: 'No. All games run instantly in your browser on phones, tablets and desktops. If it loads, it plays.' },
   { q: 'Can I play Zupilo games on my phone?', a: 'Absolutely. Every game is touch-optimized and mobile-friendly, from portrait puzzle games to landscape arcade action.' },
   { q: 'How often are new games added?', a: 'We add new curated games regularly — check the news page or come back often for the latest releases.' },
   { q: 'Do I need an account or sign-up?', a: 'No accounts, ever. Favorites and recently played games are saved privately in your own browser.' },
-  { q: 'Who are Zupilo games designed for?', a: 'Zupilo is a general-audience games site intended for players aged 13 and over, and it is not directed at children under 13. There is no chat, no payment prompts and no external downloads, and ad personalization can be switched off at any time from Manage consent.' },
+  { q: 'Who are Zupilo games designed for?', a: 'Zupilo is a general-audience games site intended for players aged 13 and over, and it is not directed at children under 13. You can play without creating an account or downloading an app.' },
   { q: 'How do my favorites and progress work?', a: 'They live only in your browser\'s local storage — private to your device, and removable anytime by clearing site data.' },
   { q: 'Can I play offline?', a: 'Zupilo lives in your browser, so you\'ll need a connection — but every game loads in seconds and never needs an install.' }
 ];
@@ -212,64 +205,31 @@ const AUDIENCE_LABEL = CONSENT.audience === 'made-for-kids'
   : CONSENT.audience === 'mixed'
     ? 'Mixed audience'
     : 'General audience (13+)';
-const CONSENT_KEY = /^[A-Za-z0-9:_.-]{1,64}$/.test(String(CONSENT.persistKey))
-  ? String(CONSENT.persistKey)
-  : 'tapzens:consent:v1';
-
-/* Runs synchronously BEFORE the CMP and before any Google ad/analytics tag, so the
-   consent decision captured on a previous visit is already in place when those tags
-   initialize. Deliberately does NOT hard-code `denied`: this is a static site with no
-   geo detection, so a global denied default would silently downgrade ads worldwide.
-   Region targeting is the certified CMP's own job; we only restore our own cache. */
-function consentBootstrap() {
-  if (CONSENT.enabled === false) return '';
-  return `<!-- consent bridge bootstrap: synchronous on purpose — must run before the CMP and any Google tag -->
+// Verify site ownership without loading Auto ads. Only approved inventory should
+// get placement code once the new publisher's privacy messaging is configured.
+function headMeasurement({ verify = false, analytics = true } = {}) {
+  const meta = verify ? `<meta name="google-adsense-account" content="${esc(SITE.adsense)}">` : '';
+  if (!analytics || !SITE.ga) return meta;
+  return `${meta}
+<!-- Google Analytics 4: no analytics storage or advertising signals -->
 <script>
-window.googlefc=window.googlefc||{};window.googlefc.callbackQueue=window.googlefc.callbackQueue||[];
-window.__tzConsentKey='${CONSENT_KEY}';
-(function(){var K=window.__tzConsentKey;window.dataLayer=window.dataLayer||[];
-function g(){dataLayer.push(arguments)}window.gtag=window.gtag||g;
-try{var c=JSON.parse(localStorage.getItem(K)||'null');if(c&&c.consent&&typeof c.consent==='object'){g('consent','default',c.consent);}}catch(e){}
-})();
-</script>`;
-}
-
-/* opts.ads: true (default) ads + CMP | false nothing | 'cmp' CMP only (legal pages,
-   so the "Manage consent" entrypoint keeps working where no ads are served). */
-function headMonetization(opts = {}) {
-  let out = '';
-  const client = SITE.adsense;
-  const mode = CONSENT.enabled === false ? false : opts.ads === undefined ? true : opts.ads;
-  const wantAds = mode === true;
-  const wantCmp = mode === true || mode === 'cmp';
-  const ga = CONSENT.enabled === false ? '' : SITE.ga;
-  if (wantCmp || ga) out += '\n' + consentBootstrap();
-  if (wantCmp && client) {
-    const pub = String(client).replace(/^ca-/, '');
-    if (wantAds) out += `
-<!-- Google AdSense: auto ads -->
-<meta name="google-adsense-account" content="${esc(client)}">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(client)}" crossorigin="anonymous"></script>`;
-    out += `
-<!-- Google certified CMP — ad privacy consent message (GDPR / CCPA) -->
-<script async src="https://fundingchoicesmessages.google.com/i/${esc(pub)}?ers=1"></script>
-<script>(function s(){if(!window.frames.googlefcPresent){if(document.body){var f=document.createElement('iframe');f.style.cssText='display:none';f.name='googlefcPresent';document.body.appendChild(f);}else{setTimeout(s,0);}}})();</script>
-<!-- consent bridge: persists the CMP decision and exposes the revocation entrypoint -->
-<script defer src="/assets/js/consent.js"></script>`;
-  }
-  if (ga) {
-    out += `
-<!-- Google Analytics 4 -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(ga)}"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${esc(ga)}');</script>`;
-  }
-  return out;
+window.dataLayer=window.dataLayer||[];
+function gtag(){window.dataLayer.push(arguments);}
+gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+gtag('js',new Date());
+gtag('config','${esc(SITE.ga)}',{allow_google_signals:false,allow_ad_personalization_signals:false});
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(SITE.ga)}"></script>`;
 }
 
 function logoInline() { return logo(SITE); }
 function topbar(active) {
-  const catalog = games.map(({ slug, title, category, tags, description, cover, publishedAt }) => ({ slug, title, category, tags, description, cover, publishedAt }));
-  return navigation(SITE, games, active) + `<script type="application/json" id="games-data">${JSON.stringify({ games: catalog }).replace(/</g, '\\u003c')}</script>`;
+  const catalog = games.map(({ slug, title, category, tags, description, cover, publishedAt }) => ({
+    slug, title, category, tags, description, cover, publishedAt,
+    alternateTitles: alternateGames.filter(g => g.alternateOf === slug).map(g => g.title),
+  }));
+  const aliases = Object.fromEntries(alternateGames.map(g => [g.slug, g.alternateOf]));
+  return navigation(SITE, games, active) + `<script type="application/json" id="games-data">${JSON.stringify({ games: catalog, aliases }).replace(/</g, '\\u003c')}</script>`;
 }
 function bottomNav(active) { return mobileNavigation(active); }
 
@@ -284,10 +244,10 @@ function footer() {
       <div class="foot-cols">
         <div class="foot-col"><h4>Explore</h4><a href="/">Home</a><a href="/#categories">Categories</a><a href="/#favorites">Favorites</a><a href="/#recent">Recent</a><a href="/news.html">News</a><a href="/guides.html">Guides</a><a href="/tags.html">Tags</a></div>
         <div class="foot-col"><h4>Company</h4><a href="/about.html">About Us</a><a href="/job.html">Careers</a><a href="/partnerships.html">Partnerships</a><a href="/contact.html">Contact</a></div>
-        <div class="foot-col"><h4>Legal</h4><a href="/privacy-policy.html">Privacy Policy</a><a href="/terms-of-service.html">Terms of Service</a><a href="/privacy-policy.html#consent" data-consent-manage>Manage consent</a></div>
+        <div class="foot-col"><h4>Legal</h4><a href="/privacy-policy.html">Privacy Policy</a><a href="/terms-of-service.html">Terms of Service</a><a href="/privacy-policy.html#consent">Advertising &amp; privacy</a></div>
       </div>
     </div>
-    <div class="foot-bottom">&copy; ${year} ${esc(SITE.name)}. All rights reserved. &nbsp;&middot;&nbsp; ${AUDIENCE_LABEL} &nbsp;&middot;&nbsp; <a href="/privacy-policy.html#consent" data-consent-manage>Ad privacy settings</a></div>
+    <div class="foot-bottom">&copy; ${year} ${esc(SITE.name)}. All rights reserved. &nbsp;&middot;&nbsp; ${AUDIENCE_LABEL}</div>
   </div></footer>`;
 }
 
@@ -333,7 +293,7 @@ function buildHome() {
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"${esc(SITE.name)}","url":"https://${esc(SITE.domain)}/","logo":"https://${esc(SITE.domain)}/assets/logo.png"}</script>
 <script type="application/ld+json">${JSON.stringify({ '@context':'https://schema.org','@type':'ItemList', name: SITE.name + ' Free Online Games', itemListElement: games.map((g,i)=>({ '@type':'ListItem', position:i+1, url:`https://${SITE.domain}${detailUrl(g)}`, name:g.title })) })}</script>
 <script type="application/ld+json">${faqLd}</script>
-${headMonetization()}
+${headMeasurement({ verify: true })}
 <link rel="stylesheet" href="/assets/css/style.css">
 <link rel="stylesheet" href="/assets/css/portal.css">
 </head>
@@ -351,10 +311,21 @@ ${bottomNav('home')}
 }
 
 /* ---------- detail page ---------- */
+function alternateWalkthrough(game, guide) {
+  const shots = SHOTS[game.slug] || [];
+  if (!shots.length || shots.length !== guide.shots.length) {
+    throw new Error(`Alternate game ${game.slug} needs a caption for each screenshot`);
+  }
+  return `      <h2>First pour: a two-bottle walkthrough</h2>
+      <p>You may also know this game as ${esc(game.title)}. The alternate browser build has the same Hue &amp; Brew boards. The screenshots below follow its opening lesson; the separate version remains available if you already play it.</p>
+      <ol class="controls">${guide.howTo.map(step => `<li>${esc(step.replace(/frame (\d)/, 'image $1'))}</li>`).join('')}</ol>
+      <div class="shots">${shots.map((shot, i) => `<figure><img src="/${SHOT_DIR}/${shot.file}" alt="${esc(guide.shots[i])}" loading="lazy"><figcaption><b>${i + 1}</b> ${esc(guide.shots[i])}</figcaption></figure>`).join('')}</div>
+      <p><a href="${playUrl(game)}">Open the ${esc(game.title)} version</a></p>`;
+}
+
 function buildDetail(g) {
   const cat = (data.categories || []).find(c => c.slug === g.category.toLowerCase());
   const related = games.filter(x => x.slug !== g.slug && x.category === g.category).slice(0, 6);
-  const splash = g.splash ? `/assets/covers/${g.slug}-splash.png` : null;
   const catHref = cat ? '/c/' + cat.slug + '.html' : '/#all';
   const url = `https://${SITE.domain}${detailUrl(g)}`;
   const premise = (g.description || '').replace(/\s+$/g, '');
@@ -374,22 +345,18 @@ function buildDetail(g) {
       desc = kw.slice(0, 155);
     }
   }
-  const guide = GUIDES[g.slug] || null;
-  const seoFaq = [
-    { q: `How do I play ${g.title} online?`, a: `Just press Play Now — ${g.title} loads instantly in your web browser on ${SITE.name}. No download, install or account is required.` },
-    { q: `Can I play ${g.title} free online without downloading?`, a: `Yes. ${g.title} runs directly in the browser on ${SITE.name}, so it is free and there is nothing to download or install on your device.` }
-  ];
-  /* the per-game editorial FAQ replaces the questions that were identical on every page;
-     the generic pair is only a fallback for a game that has no guide entry */
-  const faqList = guide && guide.faq && guide.faq.length
-    ? [...guide.faq]
-    : [...(g.faq || []), ...seoFaq.filter(f => !(g.faq || []).some(x => x.q === f.q))];
-  const howToSteps = guide && guide.howTo && guide.howTo.length ? guide.howTo : (g.controls || []);
-  const guideMain = !guide ? '' : `
-      ${guide.systems.map(s => `<h3>${esc(s.h)}</h3>\n      <p>${esc(s.p)}</p>`).join('')}
+  const guide = GUIDES[g.slug];
+  const alternate = alternateGames.find(other => other.alternateOf === g.slug);
+  const alternateGuide = alternate ? GUIDES[alternate.slug] : null;
+  if (!guide || !(SHOTS[g.slug] || []).length || SHOTS[g.slug].length !== guide.shots?.length) {
+    throw new Error(`Game ${g.slug} needs a guide and a caption for each gameplay screenshot`);
+  }
+  const faqList = guide.faq;
+  const howToSteps = guide.howTo;
+  const guideMain = `      ${guide.systems.map(s => `<h3>${esc(s.h)}</h3>\n      <p>${esc(s.p)}</p>`).join('')}
       <h2>Tips &amp; strategies</h2>
       <ul class="feat-list">${guide.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-      <h2>Where players go wrong</h2>
+      <h2>Common mistakes</h2>
       <ul class="warn-list">${guide.mistakes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
       <h2>Playing on phone, tablet and desktop</h2>
       <p>${esc(guide.device)}</p>`;
@@ -448,7 +415,7 @@ ${HEAD_ICONS}
 <script type="application/ld+json">${JSON.stringify(bcrumb)}</script>
 ${g.controls && g.controls.length ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'HowTo', name: 'How to play ' + g.title, step: howToSteps.map((c, i) => ({ '@type': 'HowToStep', position: i + 1, text: c })) })}</script>` : ''}
 ${faqList && faqList.length ? `<script type="application/ld+json">${JSON.stringify({ '@context':'https://schema.org','@type':'FAQPage', mainEntity: faqList.map(f => ({ '@type':'Question', name: f.q, acceptedAnswer: { '@type':'Answer', text: f.a } })) })}</script>` : ''}
-${headMonetization()}
+${headMeasurement()}
 <link rel="stylesheet" href="/assets/css/style.css">
 <link rel="stylesheet" href="/assets/css/portal.css">
 </head>
@@ -461,13 +428,21 @@ ${topbar('')}
     <span class="cur">${esc(g.title)}</span>
   </nav>
 
+
+  <section class="game-brief" aria-labelledby="game-title">
+    <div class="game-brief-copy">
+      <p class="eyebrow">Browser game · ${esc(g.category)}</p>
+      <h1 id="game-title">${esc(g.title)}</h1>
+      <p>${esc(premise.split(/(?<=[.!?])\s/)[0])}</p>
+    </div>
+    <div class="game-brief-actions"><a class="btn" href="#play">Play game</a><a class="btn ghost" href="#game-controls">How to play</a></div>
+  </section>
+
   <section class="game-hero">
     <aside class="gh-info">
       <div class="info-card">
         <img class="gh-cover" src="${coverUrl(g)}" alt="${esc(g.title)} cover" width="240" height="180">
         <h2 class="eyebrow">Game Info</h2>
-        <h1 class="gh-title">${esc(g.title)}</h1>
-        <p class="gh-desc">${esc(g.description)}</p>
         <dl class="spec">
           <dt>Category</dt><dd><a href="${catHref}">${esc(g.category)}</a></dd>
           <dt>Orientation</dt><dd>${esc(g.orientation)}</dd>
@@ -482,7 +457,7 @@ ${topbar('')}
       </div>
     </aside>
 
-    <div class="gh-stage">
+    <div class="gh-stage" id="play">
       <div class="phone-frame ${g.orientation === 'landscape' ? 'landscape' : 'portrait'}">
         <iframe src="/hyper-feed/${g.slug}/index.html" title="Play ${esc(g.title)}" loading="lazy" allow="fullscreen; autoplay; gamepad"></iframe>
       </div>
@@ -495,7 +470,7 @@ ${topbar('')}
     </div>
 
     <aside class="gh-side">
-      <div class="info-card quick-controls"><h2 class="eyebrow">Before you play</h2><h3>Make your first move.</h3><p>${esc(howToSteps[0] || 'Use touch or your mouse to interact with the game.')}</p><a href="#game-controls">All controls & tips →</a></div>
+      <div class="info-card quick-controls"><h2 class="eyebrow">Playing guide</h2><p>${esc(guide.verdict)}</p><a href="#game-controls">All controls &amp; tips →</a></div>
       ${related.length ? `<div class="info-card">
         <h2 class="eyebrow">You Might Also Like</h2>
         <div class="mini-list">${related.slice(0, 6).map(miniHtml).join('')}</div>
@@ -510,26 +485,17 @@ ${topbar('')}
   <div class="detail-body">
     <div class="detail-main">
       <h2>About ${esc(g.title)}</h2>
-      <p class="desc">${esc(g.description)}</p>
-      ${guide
-        ? `<p class="verdict">${esc(guide.verdict)}</p>\n      ${guide.about.map(p => `<p>${esc(p)}</p>`).join('\n      ')}`
-        : `<p>${esc(g.title)} is optimized for touch and keyboard alike, loads in seconds and stays free to play forever — no download and no sign-up. If you enjoy ${(g.tags || []).slice(0, 3).map(t => esc(t)).join(', ') || esc(g.category.toLowerCase())} games, you can play ${esc(g.title)} online right now in your browser on phone, tablet or desktop.</p>`}
-      ${(() => {
-        const shots = SHOTS[g.slug] || [];
-        if (!shots.length) return g.banner
-          ? `<h2>Screenshot</h2><div class="shot"><img src="/assets/covers/${g.banner}" alt="${esc(g.title)} gameplay screenshot" loading="lazy"></div>`
-          : '';
-        const caps = (GUIDES[g.slug] && GUIDES[g.slug].shots) || [];
-        return `<h2>Gameplay screenshots</h2>
-      <p class="cat-note">Captured from the build running on this page, not promotional art. Every claim in the guide above names the frame it comes from.</p>
-      <div class="shots">${shots.map((s, i) => `<figure><img src="/${SHOT_DIR}/${s.file}" alt="${esc(g.title)} — ${esc(caps[i] || 'gameplay frame')}" loading="lazy"><figcaption><b>${i + 1}</b> ${esc(caps[i] || 'Gameplay frame')}</figcaption></figure>`).join('')}</div>`;
-      })()}
+      ${guide.about.map(p => `<p>${esc(p)}</p>`).join('\n      ')}
+      <h2>Gameplay screenshots</h2>
+      <p class="cat-note">Screenshots from the browser build, numbered to match the walkthrough.</p>
+      <div class="shots">${SHOTS[g.slug].map((shot, i) => `<figure><img src="/${SHOT_DIR}/${shot.file}" alt="${esc(g.title)} — ${esc(guide.shots[i])}" loading="lazy"><figcaption><b>${i + 1}</b> ${esc(guide.shots[i])}</figcaption></figure>`).join('')}</div>
       <div class="how-to" id="game-controls">
         <h2>How to Play</h2>
         <ol class="controls">${howToSteps.map(c => `<li>${esc(c)}</li>`).join('')}</ol>
       </div>
-      ${guide ? guideMain : `<h2>Features</h2>
-      <ul class="feat-list">${featuresFor(g).map(f => `<li>${esc(f)}</li>`).join('')}</ul>`}
+
+${alternateGuide ? alternateWalkthrough(alternate, alternateGuide) : ''}
+${guideMain}
       <h2>Frequently Asked Questions</h2>
       <div class="faq">${faqList.map(f => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div>
       ${related.length ? `<h2>More ${esc(g.category)} Games <a class="more" href="${catHref}" style="float:right">View all</a></h2><div class="grid">${related.map(cardHtml).join('')}</div>` : ''}
@@ -551,6 +517,10 @@ ${bottomNav('')}
 
 function buildDetails() {
   for (const g of games) buildDetail(g);
+  for (const g of alternateGames) {
+    write(`hyper-feed/${g.slug}/game.html`, redirectStub(detailUrl(g)));
+    write(`g/${g.slug}.html`, redirectStub(detailUrl(g)));
+  }
   console.log(`${games.length} detail pages generated`);
 }
 
@@ -560,14 +530,13 @@ function buildDetails() {
    desktop — and carries no link back. assets/{css,js}/game-shell.* add a phone-sized stage, a back
    bar and the two side rails, and step aside when the page is embedded (the detail page iframe), so
    nothing inside a game changes. They must load before the engine boots, hence the end of <head>,
-   after the game's own stylesheet. The ad + CMP tags ride along inside a <template>, where they are
-   inert: the shell moves them into <head> only on a standalone visit, so no tracker or consent
-   prompt ever initializes inside the site's iframe. Re-running replaces the old block, not stacks. */
+   after the game's own stylesheet. Analytics is inert in a template until a standalone visit,
+   so it does not load a second time in the embedded game. Re-running replaces the old block, not stacks. */
 const SHELL_MARK = 'Zupilo standalone shell';
 const SHELL_RE = /<!-- (?:Tapzens|Zupilo) standalone shell:[\s\S]*?<\/head>/i;
 function installGameShell() {
   let patched = 0, same = 0, skipped = [];
-  for (const g of games) {
+  for (const g of allGames) {
     const rel = `hyper-feed/${g.slug}/index.html`;
     if (!existsSync(dist(rel))) { skipped.push(`${g.slug} (no entry)`); continue; }
     const src = readFileSync(dist(rel), 'utf8');
@@ -583,17 +552,16 @@ function installGameShell() {
       back: detailUrl(g),
       cat: g.category,
       more: cat ? '/c/' + cat.slug + '.html' : '/#all',
-      ad: SITE.adsense || '',
       rec: rec.map((x) => [x.title, (x.tags || []).slice(0, 2).join(' · ') || x.category, coverUrl(x), detailUrl(x)]),
     }).replace(/</g, '\\u003c');
-    const tag = `<!-- ${SHELL_MARK}: phone-sized stage, back bar and ad + more-games rails for direct visits,
+    const tag = `<!-- ${SHELL_MARK}: phone-sized stage, back bar and more-games rail for direct visits,
      no-op inside the site iframe. Injected by build.mjs, do not edit by hand. -->
 <meta name="robots" content="noindex, follow">
 <link rel="canonical" href="https://${esc(SITE.domain)}${detailUrl(g)}">
 <script>window.__tz=${payload};</script>
 <link rel="stylesheet" href="/assets/css/game-shell.css">
 <script src="/assets/js/game-shell.js"></script>
-<template id="tz-monetize">${headMonetization({ ads: true })}</template>
+<template id="tz-analytics">${headMeasurement()}</template>
 </head>`;
     const next = SHELL_RE.test(src)
       ? src.replace(SHELL_RE, () => tag)
@@ -613,7 +581,7 @@ function installGameShell() {
 function buildLegacyPlayerTags() {
   const file = 'play.html';
   let html = readFileSync(dist(file), 'utf8');
-  const tags = `<!-- Zupilo player tags:start -->${headMonetization({ ads: 'cmp' })}\n<!-- Zupilo player tags:end -->`;
+  const tags = `<!-- Zupilo player tags:start -->${headMeasurement()}\n<!-- Zupilo player tags:end -->`;
   if (/<!-- Zupilo player tags:start -->[\s\S]*?<!-- Zupilo player tags:end -->/.test(html)) {
     html = html.replace(/<!-- Zupilo player tags:start -->[\s\S]*?<!-- Zupilo player tags:end -->/, () => tags);
   } else {
@@ -623,7 +591,7 @@ function buildLegacyPlayerTags() {
 }
 
 /* ---------- static pages ---------- */
-function buildStaticPage({ slug, title, desc, h1, body, navActive = '', faq = [], ads = true, robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1', file = null }) {
+function buildStaticPage({ slug, title, desc, h1, body, navActive = '', faq = [], analytics = true, robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1', file = null }) {
   const url = 'https://' + SITE.domain + '/' + slug + '.html';
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -649,7 +617,7 @@ ${HEAD_ICONS}
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', name: title, url, description: desc, isPartOf: { '@type': 'WebSite', name: SITE.name, url: 'https://' + SITE.domain + '/' } })}</script>
 ${faq.length ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) })}</script>` : ''}
-${headMonetization({ ads })}
+${headMeasurement({ analytics })}
 <link rel="stylesheet" href="/assets/css/style.css">
 <link rel="stylesheet" href="/assets/css/portal.css">
 </head>
@@ -681,11 +649,11 @@ const aboutBody = `
 <ul>
   <li>Publish a small, deliberately curated catalogue — ${games.length} games at the moment, each one we have opened and played.</li>
   <li>Write a real guide for every game: how its mechanics work, the techniques that carry across its genre, and where players usually go wrong.</li>
-  <li>Scan every delivered code file for analytics and advertising identifiers at build time, so no tracker loads outside the consent prompt.</li>
+  <li>Scan the delivered builds for analytics and advertising code, and verify what a browser actually loads.</li>
   <li>Keep the pages light and the game stage uncluttered, so a phone browser tab behaves like a game and not like a billboard.</li>
 </ul>
 <h2>What we are honest about</h2>
-<p>This site is funded by advertising, and it runs behind a Google-certified consent prompt that you can change at any time from the footer. There is no account system, no newsletter and no data sold to anyone — a game portal with no login has nothing to sell.</p>
+<p>You can play without an account. The site currently does not serve AdSense ads. Our <a href="/privacy-policy.html">privacy policy</a> explains how the site measures usage.</p>
 <p>We also do not publish numbers we cannot stand behind. You will not find star ratings, review scores, play counts or download totals on Zupilo, because there is no user-feedback system to source them from and we would rather show you nothing than show you something invented. What you get instead is a written guide on every game page, and the game itself, playable immediately.</p>
 <h2>Where the games come from</h2>
 <p>The catalogue is HTML5 titles in the casual genres we care about: sorting and stacking puzzles, tile matching, routing and logic boards, plus a small action and arcade selection. Each entry declares its own orientation and control model, and we publish it in the shape the developers built — no cropping a landscape battlefield into a portrait frame to make the grid of cards look tidy.</p>
@@ -853,15 +821,14 @@ ${blocks}
 })();
 const privacyBody = `
 <h1 class="static-h1">Privacy Policy</h1>
-<p class="static-lead">Last updated: September 28, 2026. Zupilo is built to need as little of your data as possible — this page explains exactly what we collect, which third parties are involved, and the choices you have.</p>
+<p class="static-lead">Last updated: November 17, 2026. Zupilo is built to need as little of your data as possible — this page explains exactly what we collect, which third parties are involved, and the choices you have.</p>
 <div class="tldr">
   <b class="h">Quick summary</b>
   <ul>
     <li>No accounts, no sign-ups — we never ask for your name, email or payment details.</li>
-    <li>We run Google AdSense ads, so Google does set ad cookies — always behind a consent prompt in the EEA and UK.</li>
-    <li>You can review or withdraw that choice at any time via <a href="#consent" data-consent-manage>Manage consent</a>.</li>
+    <li>Google AdSense ad serving is currently disabled.</li>
     <li>Favorites and recent games live only in your browser, on your device.</li>
-    <li>Our own Google Analytics is switched off, and no third-party analytics or advertising tag loads from a hosted game package — every build is scanned, and section 6 records what that scan found.</li>
+    <li>We use Google Analytics 4 for site usage measurement. Analytics storage and advertising signals are disabled in our Google tag configuration.</li>
   </ul>
 </div>
 <div class="toc">
@@ -871,7 +838,7 @@ const privacyBody = `
     <li><a href="#p-2">2. What we never collect</a></li>
     <li><a href="#p-3">3. What stays on your device</a></li>
     <li><a href="#p-4">4. Local storage &amp; cookies</a></li>
-    <li><a href="#consent">5. Advertising &amp; your consent</a></li>
+    <li><a href="#consent">5. Advertising</a></li>
     <li><a href="#p-6">6. Third parties &amp; data disclosure</a></li>
     <li><a href="#p-7">7. Analytics</a></li>
     <li><a href="#p-8">8. How we use information</a></li>
@@ -888,88 +855,44 @@ const privacyBody = `
 <p>Zupilo ("we", "us") operates www.zupilo.net, a free portal of browser games. This policy explains what information is collected when you use the site, where it lives, and the choices you have. We keep it in plain language on purpose — if anything is unclear, email us and we will happily explain.</p>
 <h2 id="p-2">2. What we never collect</h2>
 <ul>
-  <li>We do not require registration, so we never collect names, emails, passwords or payment details.</li>
+  <li>Playing does not require a name, email, password or payment details. If you email us, we receive the information you choose to send.</li>
   <li>We do not buy or sell personal information, and we do not share your game progress with anyone.</li>
   <li>We do not run our own cross-site tracking or browser fingerprinting.</li>
 </ul>
 <h2 id="p-3">3. What stays on your device</h2>
-<p>Features like <b>Favorites</b>, <b>Continue Playing</b> and interface preferences are stored in your browser's local storage. That data never leaves your device: we cannot read it, and it is not transmitted to our servers. Your ad-consent choice is stored the same way.</p>
+<p>Features like <b>Favorites</b>, <b>Continue Playing</b> and interface preferences are stored in your browser's local storage. That data never leaves your device: we cannot read it, and it is not transmitted to our servers. </p>
 <h2 id="p-4">4. Local storage &amp; cookies</h2>
 <p>We use two kinds of storage, and we are explicit about which is which:</p>
 <ul>
-  <li><b>Functional (ours).</b> Local storage for favorites, recently played games and your consent choice. No personal information, nothing transmitted.</li>
-  <li><b>Advertising (Google's).</b> Because this site is supported by Google AdSense, Google sets its own cookies to serve, measure and personalise ads. We do not read or control those cookies; they exist only where permitted by your consent.</li>
+  <li><b>Functional (ours).</b> The favorites and recently played lists stay in local storage. The individual game interaction events described below may be sent to Google Analytics.</li>
+  <li><b>Analytics.</b> The Google tag is configured with analytics and advertising storage denied.</li>
 </ul>
 <p>Every cookie is inspectable and removable from your browser settings, and clearing site data removes ours completely.</p>
-<h2 id="consent">5. Advertising &amp; your consent</h2>
-<p>Zupilo is free because of advertising. We use the <b>Google certified consent management platform</b> (Google's own CMP) to collect and honour ad-privacy consent.</p>
-<ul>
-  <li><b>EEA and UK visitors:</b> no personalised advertising cookies are used before you make a choice. The consent message appears first, and your decision decides whether ads are personalised, non-personalised, or unmeasured.</li>
-  <li><b>Everyone, everywhere:</b> you can change your mind later. Use <a href="#consent" data-consent-manage>Manage consent</a> in the footer, or open any page with <code>?showconsent=1</code> appended to the address.</li>
-  <li>Declining consent does not remove the games or the account-free experience; at most the ads you see become less relevant.</li>
-  <li>This commitment covers every tag that loads on our pages: the build scan found no third-party analytics or advertising request that gets past it. What still sits dormant inside some game bundles is disclosed in row 4 of section 6.</li>
-</ul>
-<p>We keep a copy of your decision in local storage so that we do not have to ask you again on every visit, and so that our own tags start up in the correct state. Clearing site data resets the question.</p>
+<h2 id="consent">5. Advertising</h2>
+<p>Google AdSense ad serving is currently disabled. The publisher ID on the homepage and in <a href="/ads.txt">ads.txt</a> identifies the site for verification; neither requests an ad. Some games still show optional video buttons in their menus. Video bonuses can be unavailable when the game cannot serve a video.</p>
 <h2 id="p-6">6. Third parties &amp; data disclosure</h2>
-<p>These are the only third-party services allowed to run on our ad-bearing pages. This table is the complete list — if a service is not in it, it does not load.</p>
-<table class="disc-table">
-  <caption>Ad-tech and measurement services in use</caption>
-  <thead>
-    <tr><th scope="col">Service</th><th scope="col">Purpose</th><th scope="col">Data involved</th><th scope="col">Consent required</th><th scope="col">Provider policy</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><b>Google AdSense</b> (auto ads)</td>
-      <td>Serve, measure and personalise advertising</td>
-      <td>Cookies, IP address, ad interactions, device and browser signals</td>
-      <td>Yes — EEA/UK</td>
-      <td><a href="https://privacy.google.com/businesses/adsservices/" rel="noopener noreferrer">Google ads privacy</a></td>
-    </tr>
-    <tr>
-      <td><b>Google certified CMP</b> (Privacy &amp; messaging)</td>
-      <td>Collect and store your ad-privacy consent, incl. IAB TCF v2 signal</td>
-      <td>Consent record, approximate region for regulatory routing</td>
-      <td>It asks the question</td>
-      <td><a href="https://myadcenter.google.com/" rel="noopener noreferrer">Ad Center</a></td>
-    </tr>
-    <tr>
-      <td><b>Google Analytics 4</b> (ours)</td>
-      <td>Anonymous, aggregated usage statistics</td>
-      <td>Page views, device type, approximate region</td>
-      <td>Yes — when enabled</td>
-      <td><a href="https://business.safety.google/privacy/" rel="noopener noreferrer">Google privacy</a></td>
-    </tr>
-    <tr>
-      <td><b>Ad-SDK identifiers inside game packages</b></td>
-      <td>Nothing runs. These are ad-unit constants the original developers baked into their builds</td>
-      <td>None — no request is made from a browser</td>
-      <td>n/a — cannot execute on the web</td>
-      <td><a href="mailto:${CONTACT_EMAIL}">Report a concern</a></td>
-    </tr>
-  </tbody>
-</table>
-<p class="disc-note"><b>Current state, stated plainly:</b> our own Google Analytics is switched off, so row 3 is inactive. Row 4 is not a service that runs — it is dead code. Some games we host shipped with their author's ad-SDK constants still inside the bundle, and our build process scans every delivered code file on each release and reports that <b>no third-party analytics or advertising tag loads in your browser from a hosted game package</b>. Those identifiers only fire through a native app's ad bridge, which a browser tab never has. We still publish the row rather than quietly drop it, because those same identifiers would go live the day this catalogue is wrapped in a native app — and because the disclosure should describe what is in the files, not just what is in the network log. The format follows app-store data-safety declarations, so it stays useful if we ever do wrap the site.</p>
+<p>Google Analytics 4 measures activity on site pages. Google processes technical signals that can include the page URL, device and browser information, and event details. See <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer">how Google uses data from sites that use its services</a>.</p>
 <h2 id="p-7">7. Analytics</h2>
-<p>No analytics is enabled at site level by us. If we enable it later, it will run only within your consent choice, will produce anonymous and aggregated numbers (page views, approximate region, device type) rather than anything identifying you, and this page will be updated first. As for the games themselves: row 4 of section 6 covers the ad-SDK identifiers left inside some of them, and the build scan on every release confirms they send nothing from a browser — so there is no analytics traffic on this site that you have not either consented to or been told about.</p>
+<p>Our Google tag records page views and events such as opening a game or saving a favorite. It is configured to deny analytics storage, ad storage, advertising personalization and advertising user data. Google may still receive cookieless measurement requests. No account or contact details are attached to these events. The privacy and terms pages do not load this tag.</p>
 <h2 id="p-8">8. How we use information</h2>
 <ul>
   <li>Aggregated analytics help us decide which games to add and which features to improve.</li>
   <li>Technical logs (such as error reports) are used only to keep the site running and secure.</li>
-  <li>Advertising data is used by Google to keep the site free; we do not receive or resell it.</li>
+  <li>We do not use these measurement events for ad personalization.</li>
 </ul>
 <h2 id="p-9">9. Third-party links &amp; content</h2>
 <p>Some pages link to external sites (for example, app store listings). Once you leave www.zupilo.net, the privacy practices of those sites apply. We encourage you to read their policies.</p>
 <h2 id="p-10">10. Audience &amp; children's privacy</h2>
 <p>Zupilo is a <b>general-audience</b> site designed for players aged 13 and over. It is <b>not directed at children under 13</b>, we do not target advertising at children, and we do not knowingly collect personal information from anyone, including children.</p>
-<p>Because we rely on advertising, some content on the site may be personalised based on browsing signals; that is why we describe our audience honestly rather than claiming to be a children's site. Parents who believe their child's information has reached us through an ad provider can ask us to help, and can use <a href="#consent" data-consent-manage>Manage consent</a> on this device to turn personalisation off.</p>
+<p>If you have a question about a young player’s data, contact us at the address below.</p>
 <h2 id="p-11">11. Data security</h2>
-<p>The site is served over HTTPS, and because we hold essentially no personal data, there is essentially no personal data to breach. Game progress and favorites exist only in your own browser.</p>
+<p>The site uses HTTPS. Game progress and favorites are stored by your browser.</p>
 <h2 id="p-12">12. Retention &amp; your control</h2>
-<p>Local data stays until you clear it — clearing your browser's site data removes it completely, including your saved consent choice. Aggregated analytics contain no personal identifiers and are retained only as long as they are useful.</p>
+<p>Favorites and recent games stay in the browser until you clear site data. Google Analytics retention is governed by the property settings and Google’s privacy policy.</p>
 <h2 id="p-13">13. Your privacy rights (GDPR / CCPA)</h2>
-<p>We do not hold personal information about you, so there is normally nothing for us to access, correct or delete. Advertising data is held by Google under its own process: you can review and withdraw consent with <a href="#consent" data-consent-manage>Manage consent</a>, and you can exercise rights over Google-processed data via Google's <a href="https://myadcenter.google.com/" rel="noopener noreferrer">Ad Center</a>. If you believe we hold any information relating to you, or if you wish to exercise any right under the GDPR or CCPA, contact us and we will respond within 30 days.</p>
+<p>Contact us if you have a question about your data or rights. For data processed by Google, see the privacy information in section 6.</p>
 <h2 id="p-14">14. Changes to this policy</h2>
-<p>If we update this policy we will post the new version on this page with a fresh "last updated" date. Material changes — in particular any new third-party service — will be highlighted on the site and reflected in the table in section 6.</p>
+<p>If we update this policy, we will post the new version on this page with a revised date.</p>
 <h2 id="p-15">15. Contact</h2>
 <div class="contact-card">
   <b>Questions?</b>
@@ -1080,13 +1003,12 @@ function buildStaticPages() {
   buildStaticPage({ slug: 'contact', title: 'Contact Us — Zupilo', desc: 'Get in touch with Zupilo — email us for player support, feedback, game submissions, partnerships and privacy enquiries. We reply within one business day.', h1: 'Contact Us', body: contactBody });
   buildStaticPage({ slug: 'news', title: 'News & Updates — Zupilo', desc: 'What\'s new on Zupilo — new game releases, features and announcements from the free online games portal.', h1: 'News', body: newsBody });
   buildStaticPage({ slug: 'tags', title: 'All Tags — Zupilo', desc: 'Explore every game tag on Zupilo, A to Z — match-3, sort, relaxing, arcade and more. Jump straight to the games you love.', h1: 'All Tags', body: tagsBody });
-  /* legal pages serve no ads, but they still carry the CMP so the "Manage consent"
-     entrypoint in the footer can actually reopen the dialog from here */
-  buildStaticPage({ slug: 'privacy-policy', title: 'Privacy Policy — Zupilo', desc: 'How Zupilo handles privacy: no accounts, Google AdSense advertising behind a consent prompt, local-only game data, and how to change your ad-consent choice.', h1: 'Privacy Policy', body: privacyBody, ads: 'cmp' });
-  buildStaticPage({ slug: 'terms-of-service', title: 'Terms of Service — Zupilo', desc: 'The terms that govern your use of Zupilo, the free online games portal. Fair, simple and player-friendly.', h1: 'Terms of Service', body: termsBody, ads: 'cmp' });
+  /* Keep legal and consent information pages free of third-party tags. */
+  buildStaticPage({ slug: 'privacy-policy', title: 'Privacy Policy — Zupilo', desc: 'How Zupilo handles local game progress, browser storage, Google Analytics and advertising.', h1: 'Privacy Policy', body: privacyBody, analytics: false });
+  buildStaticPage({ slug: 'terms-of-service', title: 'Terms of Service — Zupilo', desc: 'The terms that govern your use of Zupilo, the free online games portal. Fair, simple and player-friendly.', h1: 'Terms of Service', body: termsBody, analytics: false });
   /* The 404 exists for the human who followed a bad link, and for a reviewer who goes looking
      for one — so it is deliberately noindex and kept out of the sitemap. */
-  buildStaticPage({ slug: '404', file: '404.html', title: 'Page not found — Zupilo', desc: 'That page is not on www.zupilo.net. Get back to the game catalogue, the categories or the tag index.', h1: 'Page not found', body: notFoundBody, robots: 'noindex, follow' });
+  buildStaticPage({ slug: '404', file: '404.html', title: 'Page not found — Zupilo', desc: 'That page is not on www.zupilo.net. Get back to the game catalogue, the categories or the tag index.', h1: 'Page not found', body: notFoundBody, analytics: false, robots: 'noindex, follow' });
   write('careers.html', redirectStub('/job.html'));
   console.log('9 static pages generated');
 }
@@ -1141,7 +1063,7 @@ ${HEAD_ICONS}
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(bcrumb)}</script>
 <script type="application/ld+json">${JSON.stringify(itemList)}</script>
-${headMonetization()}
+${headMeasurement()}
 <link rel="stylesheet" href="/assets/css/style.css">
 <link rel="stylesheet" href="/assets/css/portal.css">
 </head>
@@ -1239,7 +1161,7 @@ ${HEAD_ICONS}
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(bcrumb)}</script>
 <script type="application/ld+json">${JSON.stringify(itemList)}</script>
-${headMonetization()}
+${headMeasurement()}
 <link rel="stylesheet" href="/assets/css/style.css">
 <link rel="stylesheet" href="/assets/css/portal.css">
 </head>
@@ -1334,7 +1256,7 @@ ${HEAD_ICONS}
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(jsonld)}</script>
 <script type="application/ld+json">${JSON.stringify(bcrumb)}</script>
-${headMonetization()}
+${headMeasurement()}
 <link rel="stylesheet" href="/assets/css/style.css">
 <link rel="stylesheet" href="/assets/css/portal.css">
 </head>
@@ -1365,7 +1287,7 @@ ${ARTICLES.map(a => `  <a href="/guides/${a.slug}.html"><em>${esc(a.kicker)} · 
 </div>
 <h2>Where to start</h2>
 <p>If you play the sorting games — water glasses, screws, shelves and stacks — the genre guide is the one that pays off fastest, because all four run on the same constraint. If you keep losing match-3 levels with two pieces left, the move-budget article is about how the stages are priced rather than how sharp your eye is.</p>
-<p>Parents and anyone cautious about free game sites should read the safety and family guides first: they describe the advertising, the consent prompt and the in-game shop buttons exactly as they are.</p>
+<p>Parents and anyone cautious about free game sites should read the safety and family guides first: they explain browser storage, optional in-game buttons and what the site measures.</p>
 <h2>Browse the catalogue</h2>
 <ul>
   <li><a href="/c/puzzle.html">Puzzle games</a> — sorting, stacking, matching and routing.</li>
@@ -1396,6 +1318,10 @@ function buildSitemap() {
 }
 
 function buildSiteMetadata() {
+  const publisher = 'google.com, ' + SITE.adsense.replace(/^ca-/, '') + ', DIRECT, f08c47fec0942fa0';
+  if (readFileSync(dist('ads.txt'), 'utf8').trim() !== publisher) {
+    throw new Error('ads.txt does not match the configured Google publisher');
+  }
   write('robots.txt', `User-agent: *
 Allow: /
 
@@ -1519,6 +1445,12 @@ function genVercelConfig() {
   const cfg = existsSync(dist(FILE)) ? JSON.parse(readFileSync(dist(FILE), 'utf8')) : {};
   cfg.rewrites = cfg.rewrites || [];
   cfg.headers = cfg.headers || [];
+  const alternateRedirects = alternateGames.flatMap(g =>
+    [`/g/${g.slug}.html`, `/hyper-feed/${g.slug}/game.html`]
+      .map(source => ({ source, destination: detailUrl(g), permanent: true }))
+  );
+  cfg.redirects = (cfg.redirects || []).filter(o => !alternateRedirects.some(r => r.source === o.source));
+  cfg.redirects.unshift(...alternateRedirects);
   const legacyRoute = '/g/:slug.html';
   cfg.redirects = (cfg.redirects || []).filter(o => o.source !== legacyRoute);
   cfg.redirects.push({ source: legacyRoute, destination: '/hyper-feed/:slug/game.html', permanent: true });

@@ -3,13 +3,29 @@
   'use strict';
   var FAV = 'tapzens:favorites', RECENT = 'tapzens:recent'; // Keep existing players' collections.
   var read = function (key) {
-    try { var value = JSON.parse(localStorage.getItem(key)); return Array.isArray(value) ? value : []; }
+    try {
+      var value = JSON.parse(localStorage.getItem(key));
+      if (!Array.isArray(value)) return [];
+      var aliases = getData().aliases || {};
+      var normalize = function (slug) { return Object.hasOwn(aliases, slug) ? aliases[slug] : slug; };
+      if (key === FAV) return Array.from(new Set(value.map(normalize)));
+      if (key !== RECENT) return value;
+      var seen = new Set();
+      return value.filter(function (entry) { return entry && typeof entry.id === 'string'; }).map(function (entry) {
+        return { id: normalize(entry.id), ts: entry.ts };
+      }).filter(function (entry) {
+        if (seen.has(entry.id)) return false;
+        seen.add(entry.id); return true;
+      });
+    }
     catch (e) { return []; }
   };
   var write = function (key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} };
   var escapeHtml = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var catalogue;
   var getData = function () {
-    try { var value = JSON.parse(document.getElementById('games-data').textContent); return Array.isArray(value) ? { games: value } : value; }
+    if (catalogue) return catalogue;
+    try { var value = JSON.parse(document.getElementById('games-data').textContent); return (catalogue = Array.isArray(value) ? { games: value } : value); }
     catch (e) { return { games: [] }; }
   };
   var coverUrl = function (g) { return '/assets/covers/' + (g.cover || g.slug + '.svg'); };
@@ -40,7 +56,7 @@
     var close = function () { clearTimeout(timer); results.classList.remove('open'); input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); selected = -1; };
     var query = function () {
       var term = input.value.trim().toLowerCase(); close(); if (!term) return;
-      var matches = games.filter(function (g) { return [g.title, g.category, g.description || ''].concat(g.tags || []).join(' ').toLowerCase().indexOf(term) !== -1; }).slice(0, 8);
+      var matches = games.filter(function (g) { return [g.title, g.category, g.description || ''].concat(g.tags || [], g.alternateTitles || []).join(' ').toLowerCase().indexOf(term) !== -1; }).slice(0, 8);
       results.innerHTML = matches.length ? matches.map(function (g, i) { return '<a id="search-game-' + i + '" role="option" aria-selected="false" href="' + detailUrl(g) + '"><img src="' + coverUrl(g) + '" alt="" width="40" height="40"><span><span class="r-t">' + escapeHtml(g.title) + '</span><span class="r-c">' + escapeHtml(g.category) + ' · Free to play</span></span></a>'; }).join('') : '<div class="empty" role="status">No games found. Try “puzzle” or “sort”.</div>';
       results.classList.add('open'); input.setAttribute('aria-expanded', 'true');
     };
