@@ -1,1552 +1,299 @@
-#!/usr/bin/env node
-/* Zupilo — zero-dependency static site generator.
-   Reads games.json and emits index.html + g/<slug>.html + sitemap.xml,
-   copies game cover icons and splash images, and generates SVG placeholder
-   covers for games without an icon. Run: node build.mjs */
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, readdirSync } from 'node:fs';
-import { createHash } from 'node:crypto';
-import { dirname, join, resolve, relative, basename } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { GUIDES, CAT_COPY } from './content.guides.mjs';
-import { ARTICLES } from './content.articles.mjs';
-import { logo, navigation, mobileNavigation, gameCard } from './site-navigation.mjs';
-import { homeContent } from './site-home.mjs';
+/* Static editorial pages. Keep every article readable without JavaScript. */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { ARTICLES as ORIGINAL_ARTICLES } from './content.articles.mjs';
+import { NEW_ARTICLES, ARTICLE_DETAILS } from './content.expansion.mjs';
+import { EVIDENCE } from './content.evidence.mjs';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROOT = __dirname;
-const read = (p) => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));
-const changedPages = new Set();
-const write = (p, c) => {
-  const path = join(ROOT, p);
-  if (existsSync(path) && readFileSync(path, 'utf8') === c) return;
-  changedPages.add(p);
-  writeFileSync(path, c, 'utf8');
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const write = (path, contents) => {
+  const file = new URL(path, import.meta.url);
+  if (!existsSync(file) || readFileSync(file, 'utf8') !== contents) writeFileSync(file, contents);
 };
-const previousDates = new Map(
-  [...(existsSync(join(ROOT, 'sitemap.xml')) ? readFileSync(join(ROOT, 'sitemap.xml'), 'utf8') : '')
-    .matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]+)<\/lastmod>/g)]
-    .map(([, url, date]) => [url, date])
-);
-
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const pad2 = (n) => (n < 10 ? '0' : '') + n;
-const dist = (p) => join(ROOT, p);
-
-const data = read('games.json');
-const allGames = data.games;
-const games = allGames.filter(g => !g.alternateOf);
-const alternateGames = allGames.filter(g => g.alternateOf);
-if (alternateGames.some(g => !games.some(primary => primary.slug === g.alternateOf))) {
-  throw new Error('An alternate game must point to a primary catalogue game');
-}
-const SITE = data.site;
-
-/* ---------- paths ---------- */
-const ICON_SRC = dist('../puzzle-yarnfun/images/game');     // source webp icons
-const GAME_SRC = dist('game');                              // game build folders
-const COVERS = dist('assets/covers');
-const SHOT_DIR = 'assets/shots';
-
-/* Real frames captured from the shipped builds by shoot.mjs. These are the only images on
-   the site that show what a player actually sees, so they replace the promotional banners
-   wherever both exist. Absent folder simply means no gallery is rendered. */
-const SHOTS = {};
-try {
-  for (const f of readdirSync(dist(SHOT_DIR))) {
-    const m = f.match(/^(.+?)-(\d+)\.webp$/);
-    if (m) (SHOTS[m[1]] ||= []).push({ file: f, n: Number(m[2]) });
-  }
-  for (const k of Object.keys(SHOTS)) SHOTS[k].sort((a, b) => a.n - b.n);
-} catch { /* no captures yet */ }
-const G_DIR = dist('g');
-
-/* cross-name icon mappings (slug -> icon file) handled via games[].cover */
-
-/* ---------- cover assets ---------- */
-function ensureDir(p) { mkdirSync(p, { recursive: true }); }
-ensureDir('assets');
-ensureDir('assets/covers');
-ensureDir('g');
-
-function copyCovers() {
-  let copied = 0, generated = 0;
-  for (const g of games) {
-    if (g.cover) {
-      const src = join(ICON_SRC, g.cover);
-      const dst = join(COVERS, g.cover);
-      if (existsSync(src)) { copyFileSync(src, dst); copied++; }
-      else if (existsSync(dst)) { copied++; } /* localized asset already in place */
-      else { genPlaceholder(g); generated++; }
-    } else {
-      genPlaceholder(g); generated++;
-    }
-  }
-  console.log(`covers: ${copied} copied, ${generated} generated`);
-}
-
-function emojiFor(g) {
-  const t = (g.tags || []).join(' ');
-  if (/maze/.test(t)) return '🧭';
-  if (/magic|wizard/.test(t)) return '🧙';
-  if (/sort/.test(t)) return '🧪';
-  if (/match-3/.test(t)) return '💎';
-  if (/bubble/.test(t)) return '🫧';
-  if (/block/.test(t)) return '🧱';
-  if (/hex/.test(t)) return '⬡';
-  if (/shooter/.test(t)) return '✈️';
-  if (/rpg/.test(t)) return '⚔️';
-  return '🎮';
-}
-function genPlaceholder(g) {
-  const palette = [
-    ['#637BFF', '#35D0BA'], ['#FF6B6B', '#FFB24A'], ['#35D0BA', '#637BFF'],
-    ['#FFB24A', '#FF6B6B'], ['#7C5CFF', '#35D0BA'], ['#FF8A5C', '#FFB24A']
-  ];
-  const [a, b] = palette[(g.slug.charCodeAt(0) + g.slug.length) % palette.length];
-  const emoji = emojiFor(g);
-  const title = g.title.length > 16 ? g.title.slice(0, 14) + '…' : g.title;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><radialGradient id="glow" cx="0.3" cy="0.25" r="0.8"><stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
-<rect width="240" height="240" fill="url(#g)"/>
-<rect width="240" height="240" fill="url(#glow)"/>
-<circle cx="120" cy="106" r="56" fill="#ffffff" opacity="0.12"/>
-<text x="120" y="126" font-size="58" text-anchor="middle">${emoji}</text>
-<text x="120" y="200" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff" opacity="0.94">${esc(title)}</text>
-</svg>`;
-  write(`assets/covers/${g.slug}.svg`, svg);
-}
-
-function copyAvatars() {
-  const DST = dist('assets/avatars'); ensureDir('assets/avatars');
-  const SRC = dist('../puzzle-yarnfun/images/icon');
-  let n = 0;
-  for (let i = 1; i <= 32; i++) {
-    const name = `avatar_${pad2(i)}.webp`;
-    const src = join(SRC, name);
-    if (existsSync(src)) { copyFileSync(src, join(DST, name)); n++; }
-  }
-  console.log(`avatars: ${n} copied`);
-}
-
-/* ---------- shared markup ---------- */
-function coverUrl(g) { return g.cover ? `/assets/covers/${g.cover}` : `/assets/covers/${g.slug}.svg`; }
-function detailUrl(g) { return `/hyper-feed/${g.alternateOf || g.slug}/game.html`; }
-function playUrl(g) { return `/hyper-feed/${g.slug}/index.html`; }
-
-/* Legacy /g/{slug}.html SEO URLs now live under /hyper-feed/{slug}/game.html. The old path
-   emits a redirect stub (canonical + meta refresh + location.replace) so inbound links and the
-   search index keep resolving. noindex so the stub never competes with the real page. */
-function redirectStub(targetPath) {
-  const t = esc(targetPath);
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="robots" content="noindex, follow">
-<link rel="canonical" href="https://${esc(SITE.domain)}${t}">
-<meta http-equiv="refresh" content="0; url=${t}">
-<title>Moved — ${esc(SITE.name)}</title>
-<script>location.replace(${JSON.stringify(targetPath)});</script>
-</head>
-<body>
-<p>This page has moved. <a href="${t}">Continue to the game</a>.</p>
-</body>
-</html>`;
-}
-
-const ICON_HEART = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>`;
-
-/* ---------- deterministic rating / plays / category meta / features / tags ---------- */
-const CAT_META = {
-  puzzle: { emoji: '🧩', grad: 'g-puzzle' },
-  action: { emoji: '💥', grad: 'g-action' },
-  arcade: { emoji: '🕹️', grad: 'g-arcade' }
-};
-function catMeta(slug) { return CAT_META[slug] || { emoji: '🎮', grad: 'g-puzzle' }; }
-const tagSlug = (t) => String(t).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-function tagLinks(g) {
-  return (g.tags || []).map(t => `<a class="t" href="/t/${tagSlug(t)}.html">${esc(t)}</a>`).join('');
-}
-function allTags() {
-  const m = new Map();
-  for (const g of games) for (const t of (g.tags || [])) {
-    const s = tagSlug(t);
-    if (!s) continue;
-    if (!m.has(s)) m.set(s, { slug: s, name: t, count: 0 });
-    m.get(s).count++;
-  }
-  return [...m.values()].sort((a, b) => b.count - a.count);
-}
-const HOME_FAQ = [
-  { q: 'Are the games on Zupilo really free?', a: 'Yes — every game is free to play in your browser with no downloads, no sign-ups and no paywalls. Zupilo is supported without ever charging players.' },
-  { q: 'Do I need to install anything to play?', a: 'No. All games run instantly in your browser on phones, tablets and desktops. If it loads, it plays.' },
-  { q: 'Can I play Zupilo games on my phone?', a: 'Absolutely. Every game is touch-optimized and mobile-friendly, from portrait puzzle games to landscape arcade action.' },
-  { q: 'How often are new games added?', a: 'We add new curated games regularly — check the news page or come back often for the latest releases.' },
-  { q: 'Do I need an account or sign-up?', a: 'No accounts, ever. Favorites and recently played games are saved privately in your own browser.' },
-  { q: 'Who are Zupilo games designed for?', a: 'Zupilo is a general-audience games site intended for players aged 13 and over, and it is not directed at children under 13. You can play without creating an account or downloading an app.' },
-  { q: 'How do my favorites and progress work?', a: 'They live only in your browser\'s local storage — private to your device, and removable anytime by clearing site data.' },
-  { q: 'Can I play offline?', a: 'Zupilo lives in your browser, so you\'ll need a connection — but every game loads in seconds and never needs an install.' }
+const site = JSON.parse(read('site.json'));
+const origin = `https://${site.domain}`;
+const updated = '2026-11-20';
+const displayDate = 'November 20, 2026';
+const e = (value) => String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const json = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
+const articleUrl = (article) => `/guides/${article.slug}.html`;
+const topics = [
+  { slug: 'puzzle-mechanics', title: 'Puzzle mechanics', short: 'Puzzle strategy', description: 'Find the next move by understanding the board.', image: 'puzzle', color: 'lavender', paragraphs: [
+    'A legal move and a useful move can be different things. Puzzle games ask you to manage something scarce, such as an empty bottle, an unvisited square or the last few moves on a counter. The guides in this collection make that resource visible before you spend it.',
+    'Start with the empty-slot example if you like sorting games. Move to the match-three guide to compare guaranteed progress with a cascade that might change the board. Route planning introduces another constraint, where walking through a square can remove it from every future path.',
+    'The examples describe their own rules. Check the rules on your board before carrying a tactic across to another game. Gravity, undo limits, legal transfers and the treatment of a failed move can all change which choice makes sense.'
+  ] },
+  { slug: 'controls-and-devices', title: 'Controls & devices', short: 'Controls & devices', description: 'Make touch, keyboard and browser settings work together.', image: 'controls', color: 'blue', paragraphs: [
+    'Before judging a difficult round, check the input. A missed drag, an unfocused board or an arrow key that scrolls the page can make a clear idea fail on screen. This collection gives you small tests that isolate the control from the challenge.',
+    'The touch guide compares tapping, dragging and swiping on the same device. The keyboard guide follows focus from the page into the board and back out again. The settings guide looks for visible labels, useful contrast and alternatives to fast or precise actions.',
+    'Change one setting at a time and repeat the same move. That makes it easier to tell whether orientation, input or an in-game option changed the result. Keep a working setting until you have a reason to test another one.'
+  ] },
+  { slug: 'playing-on-the-web', title: 'Playing on the web', short: 'Browser essentials', description: 'Know what happens around the game, from saves to site permissions.', image: 'browser', color: 'mint', paragraphs: [
+    'Your browser is part of the playing experience. It manages tabs, permissions, stored data and the page around a game. Knowing which part you are interacting with helps when progress disappears, a permission prompt appears or the page slows down.',
+    'Begin with the first-play checklist for downloads and unexpected pop-ups. The save-data guide explains what to check before clearing a site or switching profiles. The performance guide takes a measured route through background activity, connection trouble and game settings.',
+    'For a shared device, read the first-round guide together before committing to a session. Note where progress is kept, how to leave the page and which controls open something outside the board. Those details are easier to discover before the next level starts.'
+  ] },
+  { slug: 'editorial', title: 'From the editors', short: 'Editorial', description: 'How we explain games and choose details worth publishing.', image: 'puzzle', color: 'peach', paragraphs: [
+    'Zupilo is a journal for readers who want to understand the decisions behind a round. Our articles focus on concrete situations, readable instructions and details you can use on your own device.',
+    'A strategy explanation should name the rules it assumes. A technical guide should help you isolate a problem and point to relevant browser documentation. When a behavior depends on a particular game, we say what needs checking before applying the advice.',
+    'Our editorial policy describes how we use examples, sources and AI assistance. Send a page link with a correction if a rule or browser setting needs attention. Clear reports help us update the right passage.'
+  ] }
 ];
-/* category FAQs now live in CAT_COPY (content.guides.mjs): they are written from the games
-   actually filed in each category, and the old shared copy named titles that belong to a
-   different category and promised a monthly spotlight we have no data to back up */
+const searchTitles = {
+  'sorting-puzzles': 'Sorting puzzle strategy and the value of an empty slot',
+  'match-3-move-budget': 'Match-3 strategy for puzzles with limited moves',
+  'touch-controls-portrait-vs-landscape': 'Touch controls for browser games on a phone',
+  'are-free-browser-games-safe': 'Browser game checks before you play',
+  'how-we-curate-games': 'How Zupilo writes useful game guides',
+  'a-parents-guide': 'A parent’s first-round guide to browser games',
+  'browser-game-save-data': 'Where browser games save progress and how to check it',
+  'keyboard-controls-not-working': 'Browser game keyboard controls and focus troubleshooting',
+  'browser-game-lag': 'How to troubleshoot lag in browser games',
+  'plan-a-puzzle-route': 'Logic puzzle route planning with checkpoints',
+  'timed-vs-move-limited-puzzles': 'Timed vs move-limited puzzles and how to plan',
+  'accessible-browser-game-settings': 'Accessible browser game settings for controls and visuals'
+};
+const ARTICLES = [...ORIGINAL_ARTICLES, ...NEW_ARTICLES].map((article) => {
+  const detail = ARTICLE_DETAILS[article.slug];
+  if (!detail) throw new Error(`Missing article details for ${article.slug}`);
+  const sections = [...article.sections, ...(detail.sections || [])];
+  const evidence = EVIDENCE[article.slug];
+  const evidenceText = evidence ? [evidence.heading, evidence.summary, evidence.html.replace(/<[^>]*>/g, ' ')].join(' ') : '';
+  const words = [detail.answer, evidenceText, ...sections.flatMap(([title, paragraphs]) => [title, ...paragraphs]), ...detail.faq.flatMap(q => [q.question, q.answer])].join(' ').trim().split(/\s+/).length;
+  const references = [...new Map([...detail.references, ...(evidence?.references || [])].map(ref => [ref.url, ref])).values()];
+  return { ...article, ...detail, sections, references, evidence, words, minutes: Math.max(2, Math.ceil(words / 220)), topicData: topics.find(t => t.title === article.topic) };
+});
+const findArticle = (slug) => {
+  const article = ARTICLES.find(a => a.slug === slug);
+  if (!article) throw new Error(`Unknown article ${slug}`);
+  return article;
+};
+const topicUrl = (topic) => `/topics/${topic.slug}.html`;
+const artworks = {
+  hero: { file: 'hero', width: 2160, height: 720, small: 1080, alt: 'A friendly kitten discovering a glowing puzzle in a lantern-lit garden' },
+  puzzle: { file: 'puzzles', width: 1440, height: 960, small: 720, alt: 'A kitten beside a colorful puzzle board with one empty space' },
+  controls: { file: 'controls', width: 1440, height: 960, small: 720, alt: 'A lavender controller and glowing touch screen in a twilight garden' },
+  browser: { file: 'browser', width: 1440, height: 960, small: 720, alt: 'A glass browser window with a golden shield and a crystal save file' },
+  sorting: { file: 'sorting', width: 1440, height: 960, small: 720, thumb: 360, alt: 'A kitten studying colored marbles and an empty glass sorting bottle' },
+  saves: { file: 'saves', width: 1440, height: 960, small: 720, thumb: 360, alt: 'A saved jewel inside a violet browser window in a lantern-lit garden' },
+  keyboard: { file: 'keyboard', width: 1440, height: 960, small: 720, thumb: 360, alt: 'A kitten beside lavender arrow keys surrounded by a glowing focus ring' }
+};
+function articleArt(article) {
+  if (article.slug === 'sorting-puzzles') return artworks.sorting;
+  if (article.slug === 'browser-game-save-data') return artworks.saves;
+  if (article.slug === 'keyboard-controls-not-working') return artworks.keyboard;
+  if (article.slug === 'a-parents-guide') return artworks.hero;
+  if (article.topic === 'Controls & devices') return artworks.controls;
+  return article.topic === 'Puzzle mechanics' ? artworks.puzzle : artworks.browser;
+}
+function picture(art, priority = false, sizes = '(max-width: 700px) 100vw, 33vw') {
+  const thumbnails = art.thumb ? `/assets/fantasy/${art.file}-thumb.webp ${art.thumb}w, ` : '';
+  return `<img src="/assets/fantasy/${art.file}.webp" srcset="${thumbnails}/assets/fantasy/${art.file}-small.webp ${art.small}w, /assets/fantasy/${art.file}.webp ${art.width}w" sizes="${sizes}" width="${art.width}" height="${art.height}" alt="${e(art.alt)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+}
+const iconPaths = {
+  home: '<path d="m3 11 9-8 9 8"/><path d="M5 10v11h5v-7h4v7h5V10"/>',
+  book: '<path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Z"/><path d="M12 5v15"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.2"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+  left: '<path d="m14 5-7 7 7 7"/>',
+  right: '<path d="m10 5 7 7-7 7"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  sparkle: '<path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/>'
+};
+function uiIcon(name) {
+  return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name]}</svg>`;
+}
+const brand = '<a class="brand" href="/" aria-label="Zupilo home"><img src="/assets/brand/zupilo-logo-light.svg" width="248" height="74" alt=""></a>';
+const author = { '@type': 'Organization', '@id': origin + '/#editorial', name: 'Zupilo Editorial', url: origin + '/about.html#editors' };
+const organization = { '@type': 'Organization', '@id': origin + '/#organization', name: site.name, url: origin + '/', logo: { '@type': 'ImageObject', url: origin + '/assets/brand/zupilo-mark.svg' }, email: site.contact };
+const website = { '@type': 'WebSite', '@id': origin + '/#website', name: site.name, url: origin + '/', inLanguage: 'en', publisher: { '@id': organization['@id'] }, description: 'Practical guides to puzzle thinking, browser controls and playing on the web.' };
+const pages = [];
 
-const HEAD_ICONS = `<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/assets/logo.png" type="image/png" sizes="512x512">`;
+function nav(active) {
+  const links = [['/', 'Home', 'home', 'home'], ['/guides.html', 'Guides', 'guides', 'book'], ['/topics.html', 'Topics', 'topics', 'grid'], ['/about.html', 'About', 'about', 'info']];
+  return `<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap header-wrap">${brand}
+<button class="menu-toggle" id="menu-toggle" type="button" aria-label="Menu" aria-controls="main-nav header-search" aria-expanded="false">${uiIcon('menu')}</button>
+<nav id="main-nav" aria-label="Main navigation">${links.map(([url, label, id, icon]) => `<a href="${url}"${active === id ? ' aria-current="page"' : ''}>${uiIcon(icon)}<span>${label}</span></a>`).join('')}</nav>
+<form class="header-search" id="header-search" action="/guides.html" role="search"><label for="site-query" class="visually-hidden">Search the journal</label><input id="site-query" name="q" type="search" placeholder="Search guides…"><button type="submit" aria-label="Search">${uiIcon('search')}</button></form>
+</div></header>`;
+}
 
-/* ---------- consent + monetization (AdSense auto ads + Google certified CMP + GA4) ---------- */
-const CONSENT = Object.assign(
-  { enabled: true, cmp: 'google', audience: 'general-13plus', persistKey: 'tapzens:consent:v1' },
-  SITE.consent || {}
-);
-const AUDIENCE_LABEL = CONSENT.audience === 'made-for-kids'
-  ? 'Made for kids'
-  : CONSENT.audience === 'mixed'
-    ? 'Mixed audience'
-    : 'General audience (13+)';
-// Verify site ownership without loading Auto ads. Only approved inventory should
-// get placement code once the new publisher's privacy messaging is configured.
-function headMeasurement({ verify = false, analytics = true } = {}) {
-  const meta = verify ? `<meta name="google-adsense-account" content="${esc(SITE.adsense)}">` : '';
-  if (!analytics || !SITE.ga) return meta;
-  return `${meta}
-<!-- Google Analytics 4: no analytics storage or advertising signals -->
-<script>
+function footer() {
+  return `<footer class="site-footer"><div class="wrap"><div class="footer-main"><div>${brand}<p>Practical guides for<br> curious players.</p></div>
+<div><p class="footer-label">Explore</p><nav aria-label="Footer navigation"><a href="/guides.html">All guides</a><a href="/topics.html">Browse topics</a><a href="/about.html">About Zupilo</a></nav></div>
+<div><p class="footer-label">Information</p><nav aria-label="Editorial and legal"><a href="/editorial-policy.html">Editorial policy</a><a href="/contact.html">Contact & corrections</a><a href="/privacy-policy.html">Privacy</a><a href="/terms-of-service.html">Terms</a></nav></div>
+<div class="footer-description"><p class="footer-label">The Zupilo journal</p><p>Puzzle strategy, useful browser knowledge and a closer look at how we play.</p></div></div>
+<div class="footer-bottom"><span>© 2026 Zupilo</span><span>An independent browser game journal</span><a href="/rss.xml">RSS feed</a></div></div></footer>`;
+}
+function analyticsTag() {
+  return `<script>
 window.dataLayer=window.dataLayer||[];
 function gtag(){window.dataLayer.push(arguments);}
 gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
 gtag('js',new Date());
-gtag('config','${esc(SITE.ga)}',{allow_google_signals:false,allow_ad_personalization_signals:false});
-</script>
-<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(SITE.ga)}"></script>`;
+gtag('config',${json(site.analytics)},{allow_google_signals:false,allow_ad_personalization_signals:false});
+</script><script async src="https://www.googletagmanager.com/gtag/js?id=${e(site.analytics)}"></script>`;
 }
-
-function logoInline() { return logo(SITE); }
-function topbar(active) {
-  const catalog = games.map(({ slug, title, category, tags, description, cover, publishedAt }) => ({
-    slug, title, category, tags, description, cover, publishedAt,
-    alternateTitles: alternateGames.filter(g => g.alternateOf === slug).map(g => g.title),
-  }));
-  const aliases = Object.fromEntries(alternateGames.map(g => [g.slug, g.alternateOf]));
-  return navigation(SITE, games, active) + `<script type="application/json" id="games-data">${JSON.stringify({ games: catalog, aliases }).replace(/</g, '\\u003c')}</script>`;
+function breadcrumbs(items) {
+  return `<nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li>${items.map(([name, path]) => `<li>${path ? `<a href="${path}">${e(name)}</a>` : `<span aria-current="page">${e(name)}</span>`}</li>`).join('')}</ol></nav>`;
 }
-function bottomNav(active) { return mobileNavigation(active); }
+function publish({ path, title, description, main, active = '', index = true, measure = true, schema = [], crumbs = [], type = 'website', art, evidence = false }) {
+  const canonical = origin + path;
+  const pageType = path === '/about.html' ? 'AboutPage' : path === '/contact.html' ? 'ContactPage' : path === '/guides.html' || path.startsWith('/topics') ? 'CollectionPage' : 'WebPage';
+  const webPage = { '@type': pageType, '@id': canonical + '#webpage', name: title, description, url: canonical, inLanguage: 'en', isPartOf: { '@id': website['@id'] }, ...(crumbs.length ? { breadcrumb: { '@id': canonical + '#breadcrumb' } } : {}) };
+  const trail = { '@type': 'BreadcrumbList', '@id': canonical + '#breadcrumb', itemListElement: [['Home', '/'], ...crumbs].map(([name, route], i) => ({ '@type': 'ListItem', position: i + 1, name, item: origin + route })) };
+  const graph = [organization, author, website, webPage, ...schema, ...(crumbs.length ? [trail] : [])];
+  write(path === '/' ? 'index.html' : path.slice(1), `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${e(title)} | Zupilo</title><meta name="description" content="${e(description)}"><meta name="theme-color" content="#332054">
+<meta name="robots" content="${index ? 'index, follow, max-image-preview:large' : 'noindex, follow'}">
+${index ? `<link rel="canonical" href="${canonical}">` : ''}
+<link rel="icon" href="/assets/brand/zupilo-mark.svg" type="image/svg+xml"><link rel="manifest" href="/site.webmanifest">
 
-function footer() {
-  const year = new Date().getFullYear();
-  return `<footer class="footer"><div class="wrap">
-    <div class="frow">
-      <div class="foot-brand">
-        <div class="flogo">${logoInline()}</div>
-        <p>${esc(SITE.tagline || '')} Free online games — no download, mobile-friendly.</p>
-      </div>
-      <div class="foot-cols">
-        <div class="foot-col"><h4>Explore</h4><a href="/">Home</a><a href="/#categories">Categories</a><a href="/#favorites">Favorites</a><a href="/#recent">Recent</a><a href="/news.html">News</a><a href="/guides.html">Guides</a><a href="/tags.html">Tags</a></div>
-        <div class="foot-col"><h4>Company</h4><a href="/about.html">About Us</a><a href="/job.html">Careers</a><a href="/partnerships.html">Partnerships</a><a href="/contact.html">Contact</a></div>
-        <div class="foot-col"><h4>Legal</h4><a href="/privacy-policy.html">Privacy Policy</a><a href="/terms-of-service.html">Terms of Service</a><a href="/privacy-policy.html#consent">Advertising &amp; privacy</a></div>
-      </div>
-    </div>
-    <div class="foot-bottom">&copy; ${year} ${esc(SITE.name)}. All rights reserved. &nbsp;&middot;&nbsp; ${AUDIENCE_LABEL}</div>
-  </div></footer>`;
-}
-
-function cardHtml(g, opts = {}) { return gameCard(g, opts); }
-
-function miniHtml(g) {
-  return `<a class="mini" href="${detailUrl(g)}" aria-label="${esc(g.title)}">
-    <img src="${coverUrl(g)}" alt="" loading="lazy" width="62" height="46">
-    <span><span class="mt">${esc(g.title)}</span><span class="ms">${esc(g.category)}</span></span>
-  </a>`;
-}
-
-/* fabricated reviews, reviewer identities and rating helpers removed — the site collects no real user feedback */
-
-/* ---------- home page ---------- */
-function buildHome() {
-  const faqLd = JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: HOME_FAQ.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) });
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Free Online Games to Play Instantly | ${esc(SITE.name)}</title>
-<meta name="description" content="Play free online games on ${esc(SITE.name)}. Discover fun puzzle, sorting, tile-matching and arcade games on desktop or mobile, with no downloads required.">
-<link rel="canonical" href="https://${esc(SITE.domain)}/">
-<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-<meta name="googlebot" content="index, follow">
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/assets/logo.png" type="image/png" sizes="512x512">
-<link rel="manifest" href="/site.webmanifest">
-<meta name="theme-color" content="#F5F6FA">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="${esc(SITE.name)}">
-<meta property="og:title" content="Free Online Games to Play Instantly | ${esc(SITE.name)}">
-<meta property="og:description" content="Play free online games on ${esc(SITE.name)}. Discover fun puzzle, sorting, tile-matching and arcade games on desktop or mobile, with no downloads required.">
-<meta property="og:url" content="https://${esc(SITE.domain)}/">
-<meta property="og:image" content="https://${esc(SITE.domain)}/assets/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Zupilo — free online games, instant good times">
-<meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"${esc(SITE.name)}","url":"https://${esc(SITE.domain)}/"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"${esc(SITE.name)}","url":"https://${esc(SITE.domain)}/","logo":"https://${esc(SITE.domain)}/assets/logo.png"}</script>
-<script type="application/ld+json">${JSON.stringify({ '@context':'https://schema.org','@type':'ItemList', name: SITE.name + ' Free Online Games', itemListElement: games.map((g,i)=>({ '@type':'ListItem', position:i+1, url:`https://${SITE.domain}${detailUrl(g)}`, name:g.title })) })}</script>
-<script type="application/ld+json">${faqLd}</script>
-${headMeasurement({ verify: true })}
-<link rel="stylesheet" href="/assets/css/style.css">
-<link rel="stylesheet" href="/assets/css/portal.css">
-</head>
-<body>
-${topbar('home')}
-${homeContent({ site: SITE, games, categories: data.categories || [], articles: ARTICLES, faq: HOME_FAQ })}
-${footer()}
-${bottomNav('home')}
-<script src="/assets/js/app.js"></script>
-<script src="/assets/js/discovery.js" defer></script>
-</body>
-</html>`;
-  write('index.html', html);
-  console.log('index.html generated');
-}
-
-/* ---------- detail page ---------- */
-function alternateWalkthrough(game, guide) {
-  const shots = SHOTS[game.slug] || [];
-  if (!shots.length || shots.length !== guide.shots.length) {
-    throw new Error(`Alternate game ${game.slug} needs a caption for each screenshot`);
-  }
-  return `      <h2>First pour: a two-bottle walkthrough</h2>
-      <p>You may also know this game as ${esc(game.title)}. The alternate browser build has the same Hue &amp; Brew boards. The screenshots below follow its opening lesson; the separate version remains available if you already play it.</p>
-      <ol class="controls">${guide.howTo.map(step => `<li>${esc(step.replace(/frame (\d)/, 'image $1'))}</li>`).join('')}</ol>
-      <div class="shots">${shots.map((shot, i) => `<figure><img src="/${SHOT_DIR}/${shot.file}" alt="${esc(guide.shots[i])}" loading="lazy"><figcaption><b>${i + 1}</b> ${esc(guide.shots[i])}</figcaption></figure>`).join('')}</div>
-      <p><a href="${playUrl(game)}">Open the ${esc(game.title)} version</a></p>`;
-}
-
-function buildDetail(g) {
-  const cat = (data.categories || []).find(c => c.slug === g.category.toLowerCase());
-  const related = games.filter(x => x.slug !== g.slug && x.category === g.category).slice(0, 6);
-  const catHref = cat ? '/c/' + cat.slug + '.html' : '/#all';
-  const url = `https://${SITE.domain}${detailUrl(g)}`;
-  const premise = (g.description || '').replace(/\s+$/g, '');
-  const kw = `Play ${g.title} free online — no download, works on mobile & desktop.`;
-  let desc = premise ? `${premise} ${kw}` : kw;
-  if (desc.length > 155) {
-    const room = 155 - kw.length - 1;
-    if (room > 60) {
-      let head = premise.slice(0, room + 1);
-      const lastPeriod = head.lastIndexOf('.');
-      const lastSpace = head.lastIndexOf(' ');
-      if (lastPeriod >= 40) head = head.slice(0, lastPeriod + 1);
-      else if (lastSpace > 40) head = head.slice(0, lastSpace);
-      head = head.replace(/[.,;:\s]+$/g, '') + '.';
-      desc = `${head} ${kw}`;
-    } else {
-      desc = kw.slice(0, 155);
-    }
-  }
-  const guide = GUIDES[g.slug];
-  const alternate = alternateGames.find(other => other.alternateOf === g.slug);
-  const alternateGuide = alternate ? GUIDES[alternate.slug] : null;
-  if (!guide || !(SHOTS[g.slug] || []).length || SHOTS[g.slug].length !== guide.shots?.length) {
-    throw new Error(`Game ${g.slug} needs a guide and a caption for each gameplay screenshot`);
-  }
-  const faqList = guide.faq;
-  const howToSteps = guide.howTo;
-  const guideMain = `      ${guide.systems.map(s => `<h3>${esc(s.h)}</h3>\n      <p>${esc(s.p)}</p>`).join('')}
-      <h2>Tips &amp; strategies</h2>
-      <ul class="feat-list">${guide.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-      <h2>Common mistakes</h2>
-      <ul class="warn-list">${guide.mistakes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-      <h2>Playing on phone, tablet and desktop</h2>
-      <p>${esc(guide.device)}</p>`;
-  const jsonld = {
-    '@context': 'https://schema.org',
-    '@type': 'VideoGame',
-    name: g.title,
-    description: g.description,
-    image: `https://${SITE.domain}${coverUrl(g)}`,
-    url,
-    genre: [g.category, ...(g.tags || [])],
-    gamePlatform: ['Web Browser', 'Mobile Browser'],
-    isAccessibleForFree: true,
-    inLanguage: 'en',
-    operatingSystem: 'Any',
-    applicationCategory: 'Game',
-    author: { '@type': 'Organization', name: g.developer || SITE.name },
-    publisher: { '@type': 'Organization', name: g.developer || SITE.name },
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-    playMode: 'https://schema.org/SinglePlayer',
-    potentialAction: { '@type': 'PlayAction', target: url, name: `Play ${g.title} online` }
-  };
-  const bcrumb = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: `https://${SITE.domain}/` },
-      { '@type': 'ListItem', position: 2, name: g.category, item: `https://${SITE.domain}${catHref}` },
-      { '@type': 'ListItem', position: 3, name: g.title, item: url }
-    ]
-  };
-
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>${esc(g.title)} — Play Free Online, No Download | ${esc(SITE.name)}</title>
-<meta name="description" content="${esc(desc)}">
-<link rel="canonical" href="${url}">
-<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-<meta name="googlebot" content="index, follow">
-${HEAD_ICONS}
-<meta name="theme-color" content="#F5F6FA">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="${esc(SITE.name)}">
-<meta property="og:title" content="${esc(g.title)} — Play Free Online">
-<meta property="og:description" content="${esc(desc)}">
-<meta property="og:url" content="${url}">
-<meta property="og:image" content="https://${esc(SITE.domain)}${g.banner ? '/assets/covers/' + g.banner : coverUrl(g)}">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${esc(g.title)} — Play Free Online">
-<meta name="twitter:description" content="${esc(desc)}">
-<meta name="twitter:image" content="https://${esc(SITE.domain)}${g.banner ? '/assets/covers/' + g.banner : coverUrl(g)}">
-<script type="application/ld+json">${JSON.stringify(jsonld)}</script>
-<script type="application/ld+json">${JSON.stringify(bcrumb)}</script>
-${g.controls && g.controls.length ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'HowTo', name: 'How to play ' + g.title, step: howToSteps.map((c, i) => ({ '@type': 'HowToStep', position: i + 1, text: c })) })}</script>` : ''}
-${faqList && faqList.length ? `<script type="application/ld+json">${JSON.stringify({ '@context':'https://schema.org','@type':'FAQPage', mainEntity: faqList.map(f => ({ '@type':'Question', name: f.q, acceptedAnswer: { '@type':'Answer', text: f.a } })) })}</script>` : ''}
-${headMeasurement()}
-<link rel="stylesheet" href="/assets/css/style.css">
-<link rel="stylesheet" href="/assets/css/portal.css">
-</head>
-<body class="detail" data-game="${g.slug}">
-${topbar('')}
-<main class="container" id="main-content" tabindex="-1">
-  <nav class="crumb" aria-label="Breadcrumb">
-    <a href="/">Home</a><span class="sep">›</span>
-    <a href="${catHref}">${esc(g.category)}</a><span class="sep">›</span>
-    <span class="cur">${esc(g.title)}</span>
-  </nav>
-
-
-  <section class="game-brief" aria-labelledby="game-title">
-    <div class="game-brief-copy">
-      <p class="eyebrow">Browser game · ${esc(g.category)}</p>
-      <h1 id="game-title">${esc(g.title)}</h1>
-      <p>${esc(premise.split(/(?<=[.!?])\s/)[0])}</p>
-    </div>
-    <div class="game-brief-actions"><a class="btn" href="#play">Play game</a><a class="btn ghost" href="#game-controls">How to play</a></div>
-  </section>
-
-  <section class="game-hero">
-    <aside class="gh-info">
-      <div class="info-card">
-        <img class="gh-cover" src="${coverUrl(g)}" alt="${esc(g.title)} cover" width="240" height="180">
-        <h2 class="eyebrow">Game Info</h2>
-        <dl class="spec">
-          <dt>Category</dt><dd><a href="${catHref}">${esc(g.category)}</a></dd>
-          <dt>Orientation</dt><dd>${esc(g.orientation)}</dd>
-          <dt>Platform</dt><dd>Web / Mobile</dd>
-          <dt>Price</dt><dd>Free</dd>
-        </dl>
-        <div class="taglist" style="margin-top:12px">${tagLinks(g)}</div>
-      </div>
-      <div class="info-card" id="gh-recent-card" hidden>
-        <h2 class="eyebrow">Recently Played</h2>
-        <div class="mini-list" id="gh-recent"></div>
-      </div>
-    </aside>
-
-    <div class="gh-stage" id="play">
-      <div class="phone-frame ${g.orientation === 'landscape' ? 'landscape' : 'portrait'}">
-        <iframe src="/hyper-feed/${g.slug}/index.html" title="Play ${esc(g.title)}" loading="lazy" allow="fullscreen; autoplay; gamepad"></iframe>
-      </div>
-      <!-- the game eats one-finger touches, so scroll-relay.js relays a two-finger slide to page scrolling -->
-      <p class="gh-scrolltip">Two fingers on the game to scroll the page</p>
-      <div class="gh-actions">
-        <a class="btn lg" href="${playUrl(g)}">⛶ Fullscreen</a>
-        <button class="btn ghost" data-fav="${g.slug}">${ICON_HEART}<span class="lbl">Favorite</span></button>
-      </div>
-    </div>
-
-    <aside class="gh-side">
-      <div class="info-card quick-controls"><h2 class="eyebrow">Playing guide</h2><p>${esc(guide.verdict)}</p><a href="#game-controls">All controls &amp; tips →</a></div>
-      ${related.length ? `<div class="info-card">
-        <h2 class="eyebrow">You Might Also Like</h2>
-        <div class="mini-list">${related.slice(0, 6).map(miniHtml).join('')}</div>
-      </div>` : ''}
-      <div class="info-card more-cta">
-        <h2 class="eyebrow">More ${esc(g.category)}</h2>
-        <a class="btn ghost" href="${catHref}" style="width:100%">Browse ${esc(g.category)} games →</a>
-      </div>
-    </aside>
-  </section>
-
-  <div class="detail-body">
-    <div class="detail-main">
-      <h2>About ${esc(g.title)}</h2>
-      ${guide.about.map(p => `<p>${esc(p)}</p>`).join('\n      ')}
-      <h2>Gameplay screenshots</h2>
-      <p class="cat-note">Screenshots from the browser build, numbered to match the walkthrough.</p>
-      <div class="shots">${SHOTS[g.slug].map((shot, i) => `<figure><img src="/${SHOT_DIR}/${shot.file}" alt="${esc(g.title)} — ${esc(guide.shots[i])}" loading="lazy"><figcaption><b>${i + 1}</b> ${esc(guide.shots[i])}</figcaption></figure>`).join('')}</div>
-      <div class="how-to" id="game-controls">
-        <h2>How to Play</h2>
-        <ol class="controls">${howToSteps.map(c => `<li>${esc(c)}</li>`).join('')}</ol>
-      </div>
-
-${alternateGuide ? alternateWalkthrough(alternate, alternateGuide) : ''}
-${guideMain}
-      <h2>Frequently Asked Questions</h2>
-      <div class="faq">${faqList.map(f => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div>
-      ${related.length ? `<h2>More ${esc(g.category)} Games <a class="more" href="${catHref}" style="float:right">View all</a></h2><div class="grid">${related.map(cardHtml).join('')}</div>` : ''}
-    </div>
-  </div>
-</main>
-${footer()}
-${bottomNav('')}
-<script src="/assets/js/app.js"></script>
-<script src="/assets/js/discovery.js" defer></script>
-<script src="/assets/js/scroll-relay.js" defer></script>
-
-</body>
-</html>`;
-  ensureDir(`hyper-feed/${g.slug}`);
-  write(`hyper-feed/${g.slug}/game.html`, html);
-  write(`g/${g.slug}.html`, redirectStub(detailUrl(g)));
-}
-
-function buildDetails() {
-  for (const g of games) buildDetail(g);
-  for (const g of alternateGames) {
-    write(`hyper-feed/${g.slug}/game.html`, redirectStub(detailUrl(g)));
-    write(`g/${g.slug}.html`, redirectStub(detailUrl(g)));
-  }
-  console.log(`${games.length} detail pages generated`);
-}
-
-/* ---------- standalone game shell ---------- */
-/* hyper-feed/<slug>/index.html is the shipped game entry, and the Fullscreen button opens it as a
-   page of its own. Bare, it sizes the canvas from the real window — a portrait game across a
-   desktop — and carries no link back. assets/{css,js}/game-shell.* add a phone-sized stage, a back
-   bar and the two side rails, and step aside when the page is embedded (the detail page iframe), so
-   nothing inside a game changes. They must load before the engine boots, hence the end of <head>,
-   after the game's own stylesheet. Analytics is inert in a template until a standalone visit,
-   so it does not load a second time in the embedded game. Re-running replaces the old block, not stacks. */
-const SHELL_MARK = 'Zupilo standalone shell';
-const SHELL_RE = /<!-- (?:Tapzens|Zupilo) standalone shell:[\s\S]*?<\/head>/i;
-function installGameShell() {
-  let patched = 0, same = 0, skipped = [];
-  for (const g of allGames) {
-    const rel = `hyper-feed/${g.slug}/index.html`;
-    if (!existsSync(dist(rel))) { skipped.push(`${g.slug} (no entry)`); continue; }
-    const src = readFileSync(dist(rel), 'utf8');
-    const cat = (data.categories || []).find((c) => c.slug === g.category.toLowerCase());
-    /* the rail reads best when it is full, so same-category picks come first and the popular
-       games back them up — Action and Arcade only hold 4 and 2 titles */
-    const rec = games.filter((x) => x.slug !== g.slug && x.category === g.category)
-      .concat(games.filter((x) => x.slug !== g.slug && x.category !== g.category)
-        .sort((a, b) => (b.popularWeight || 0) - (a.popularWeight || 0)))
-      .slice(0, 6);
-    const payload = JSON.stringify({
-      title: g.title,
-      back: detailUrl(g),
-      cat: g.category,
-      more: cat ? '/c/' + cat.slug + '.html' : '/#all',
-      rec: rec.map((x) => [x.title, (x.tags || []).slice(0, 2).join(' · ') || x.category, coverUrl(x), detailUrl(x)]),
-    }).replace(/</g, '\\u003c');
-    const tag = `<!-- ${SHELL_MARK}: phone-sized stage, back bar and more-games rail for direct visits,
-     no-op inside the site iframe. Injected by build.mjs, do not edit by hand. -->
-<meta name="robots" content="noindex, follow">
-<link rel="canonical" href="https://${esc(SITE.domain)}${detailUrl(g)}">
-<script>window.__tz=${payload};</script>
-<link rel="stylesheet" href="/assets/css/game-shell.css">
-<script src="/assets/js/game-shell.js"></script>
-<template id="tz-analytics">${headMeasurement()}</template>
-</head>`;
-    const next = SHELL_RE.test(src)
-      ? src.replace(SHELL_RE, () => tag)
-      : /<\/head>/i.test(src)
-        ? src.replace(/<\/head>/i, () => tag)
-        : /<body/i.test(src)
-          ? src.replace(/<body/i, () => tag.replace('</head>', '') + '<body')
-          : null;
-    if (next === null) { skipped.push(`${g.slug} (no head/body)`); continue; }
-    if (next === src) { same++; continue; }
-    write(rel, next);
-    patched++;
-  }
-  console.log(`game shell: ${patched} entries written, ${same} already current${skipped.length ? ', skipped ' + skipped.join(', ') : ''}`);
-}
-
-function buildLegacyPlayerTags() {
-  const file = 'play.html';
-  let html = readFileSync(dist(file), 'utf8');
-  const tags = `<!-- Zupilo player tags:start -->${headMeasurement()}\n<!-- Zupilo player tags:end -->`;
-  if (/<!-- Zupilo player tags:start -->[\s\S]*?<!-- Zupilo player tags:end -->/.test(html)) {
-    html = html.replace(/<!-- Zupilo player tags:start -->[\s\S]*?<!-- Zupilo player tags:end -->/, () => tags);
-  } else {
-    html = html.replace(/<!-- Google tag \(gtag\.js\) -->[\s\S]*?<\/script>\s*<script>[\s\S]*?<\/script>/, () => tags);
-  }
-  write(file, html);
-}
-
-/* ---------- static pages ---------- */
-function buildStaticPage({ slug, title, desc, h1, body, navActive = '', faq = [], analytics = true, robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1', file = null }) {
-  const url = 'https://' + SITE.domain + '/' + slug + '.html';
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>${esc(title)}</title>
-<meta name="description" content="${esc(desc)}">
-<link rel="canonical" href="${url}">
-<meta name="robots" content="${esc(robots)}">
-<meta name="googlebot" content="${esc(robots)}">
-${HEAD_ICONS}
-<meta name="theme-color" content="#F5F6FA">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="${esc(SITE.name)}">
-<meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(desc)}">
-<meta property="og:url" content="${url}">
-<meta property="og:image" content="https://${esc(SITE.domain)}/assets/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Zupilo — free online games, instant good times">
-<meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', name: title, url, description: desc, isPartOf: { '@type': 'WebSite', name: SITE.name, url: 'https://' + SITE.domain + '/' } })}</script>
-${faq.length ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) })}</script>` : ''}
-${headMeasurement({ analytics })}
-<link rel="stylesheet" href="/assets/css/style.css">
-<link rel="stylesheet" href="/assets/css/portal.css">
-</head>
-<body>
-${topbar(navActive)}
-<main class="container" id="main-content" tabindex="-1">
-  <nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="sep">›</span><span class="cur">${esc(h1)}</span></nav>
-  <section class="static">
-    <div class="prose">
-${body}
-    </div>
-  </section>
-</main>
-${footer()}
-${bottomNav('')}
-<script src="/assets/js/app.js"></script>
-<script src="/assets/js/discovery.js" defer></script>
-</body>
-</html>`;
-  write(file || slug + '.html', html);
-}
-const CONTACT_EMAIL = 'aitaruan707@gmail.com';
-const aboutBody = `
-<h1 class="static-h1">About Zupilo</h1>
-<p class="static-lead">Zupilo is a free online games portal where you can instantly play curated puzzle, action and arcade games right in your browser — no downloads, no sign-ups, no friction.</p>
-<h2>Our Mission</h2>
-<p>We believe great casual games should be one tap away. Our mission is to build the fastest, friendliest place to play HTML5 games on any device — phones, tablets, or desktops — without installs, pop-ups, or paywalls.</p>
-<h2>What We Do</h2>
-<ul>
-  <li>Publish a small, deliberately curated catalogue — ${games.length} games at the moment, each one we have opened and played.</li>
-  <li>Write a real guide for every game: how its mechanics work, the techniques that carry across its genre, and where players usually go wrong.</li>
-  <li>Scan the delivered builds for analytics and advertising code, and verify what a browser actually loads.</li>
-  <li>Keep the pages light and the game stage uncluttered, so a phone browser tab behaves like a game and not like a billboard.</li>
-</ul>
-<h2>What we are honest about</h2>
-<p>You can play without an account. The site currently does not serve AdSense ads. Our <a href="/privacy-policy.html">privacy policy</a> explains how the site measures usage.</p>
-<p>We also do not publish numbers we cannot stand behind. You will not find star ratings, review scores, play counts or download totals on Zupilo, because there is no user-feedback system to source them from and we would rather show you nothing than show you something invented. What you get instead is a written guide on every game page, and the game itself, playable immediately.</p>
-<h2>Where the games come from</h2>
-<p>The catalogue is HTML5 titles in the casual genres we care about: sorting and stacking puzzles, tile matching, routing and logic boards, plus a small action and arcade selection. Each entry declares its own orientation and control model, and we publish it in the shape the developers built — no cropping a landscape battlefield into a portrait frame to make the grid of cards look tidy.</p>
-<h2>Why Zupilo</h2>
-<div class="info-cards">
-  <div class="c"><b>${games.length} games</b><span>Each with a written guide on its own page.</span></div>
-  <div class="c"><b>Mobile-first</b><span>Touch-optimised, portrait and landscape.</span></div>
-  <div class="c"><b>No install</b><span>Play instantly in the browser.</span></div>
-  <div class="c"><b>No account</b><span>Nothing to register, nothing to sell.</span></div>
-</div>
-<h2>More from Zupilo</h2>
-<ul>
-  <li>Learn how a game gets published here in <a href="/guides/how-we-curate-games.html">How we curate games</a>.</li>
-  <li>Bringing children? Read <a href="/guides/a-parents-guide.html">a parent’s guide to playing here</a> first.</li>
-  <li>Looking to join us? See <a href="/job.html">Careers</a> for open roles.</li>
-  <li>Want to work together? Visit <a href="/partnerships.html">Partnerships</a>.</li>
-</ul>
-<h2>Get in touch</h2>
-<p>Have a question, feedback, or a game to share? We'd love to hear from you.</p>
-<p class="cta-mail">Email: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>
-`;
-const jobBody = `
-<h1 class="static-h1">Careers at Zupilo</h1>
-<p class="static-lead">We're a small, remote-first team on a mission to make casual games effortless to play. Join us and help build a catalogue worth opening.</p>
-<h2>Why Join Zupilo</h2>
-<div class="info-cards">
-  <div class="c"><b>Ships same day</b><span>The site is generated from one repository and deploys automatically — a change is live within a minute of being merged.</span></div>
-  <div class="c"><b>Ship fast</b><span>No red tape. Ideas go from proposal to production in days, not quarters.</span></div>
-  <div class="c"><b>Own it end-to-end</b><span>Every role owns real outcomes, from first commit to the page being public.</span></div>
-  <div class="c"><b>Remote by design</b><span>Built async from day one — work from wherever you do your best work.</span></div>
-</div>
-<h2>How We Work</h2>
-<ul>
-  <li>Remote-first and async-friendly — we measure outcomes, not hours.</li>
-  <li>A small senior team where your work ships to real players fast.</li>
-  <li>Owner mindset: you take features and products from idea to launch.</li>
-  <li>Players first: every decision starts from what makes the game and portal better.</li>
-  <li>Keep it light: our pages, our games and our processes stay fast and simple.</li>
-</ul>
-<h2>Benefits</h2>
-<ul>
-  <li>Fully remote with flexible working hours.</li>
-  <li>Competitive pay with performance-based bonuses.</li>
-  <li>Paid time off and public holidays.</li>
-  <li>Home-office and equipment allowance.</li>
-  <li>Learning budget for courses, books and conferences.</li>
-  <li>Direct impact in a lean team — no politics, no busywork.</li>
-</ul>
-<h2>Open Roles</h2>
-<div class="role-list">
-  <div class="role"><h3>HTML5 Game Developer (Cocos / Phaser)</h3><p class="rmeta">Remote · Full-time</p><p>Build lightweight, performant HTML5 casual games that load instantly and feel great to play.</p><ul><li>Strong Cocos Creator or Phaser experience — we ship polished games fast.</li><li>A sharp sense of satisfying game feel, pacing and difficulty curves.</li><li>Comfort optimizing for mobile web: memory, texture and load time.</li></ul></div>
-  <div class="role"><h3>Frontend Engineer</h3><p class="rmeta">Remote · Full-time</p><p>Own the portal experience — fast static pages, responsive UI and a smooth game-loading pipeline.</p><ul><li>Modern vanilla JS and CSS with an eye for micro-interactions.</li><li>Performance mindset: Core Web Vitals and near-instant page loads.</li><li>Bonus: experience with SEO-driven content sites or static-site generation.</li></ul></div>
-  <div class="role"><h3>Game Designer (Casual / Puzzle)</h3><p class="rmeta">Remote · Full-time</p><p>Design levels, mechanics and progression for our original casual and puzzle games.</p><ul><li>Proven track record in casual, puzzle or match-3 level design.</li><li>Comfort with data-driven iteration: funnel, retention and level-balance tuning.</li><li>Strong prototyping skills to test ideas quickly.</li></ul></div>
-  <div class="role"><h3>Growth &amp; SEO Marketer</h3><p class="rmeta">Remote · Contract · US / JP</p><p>Drive organic growth for English and Japanese audiences through technical SEO, content and partnerships.</p><ul><li>Hands-on with technical SEO, structured data and content strategy.</li><li>Experience growing game or entertainment sites from zero to meaningful traffic.</li><li>Native-level English or Japanese with strong writing skills.</li></ul></div>
-  <div class="role"><h3>Community &amp; Content Manager</h3><p class="rmeta">Remote · Part-time · US / JP</p><p>Grow and engage our player community across social channels, and craft content players actually enjoy.</p><ul><li>Experience running communities on X, TikTok, Reddit or Discord.</li><li>A feel for short-form game content that travels.</li><li>Self-driven and comfortable wearing several hats.</li></ul></div>
-</div>
-<h2>Hiring Process</h2>
-<ol>
-  <li>Apply — send your CV, portfolio and a short note on why you'd like to join.</li>
-  <li>Intro chat — a relaxed 30-minute call to align on the role and your goals.</li>
-  <li>Work sample — a short take-home task (or a walkthrough of past work).</li>
-  <li>Final interview and offer — usually within two weeks of your first chat.</li>
-</ol>
-<h2>FAQ</h2>
-<div class="faq">
-  <details><summary>Where can I work from?</summary><p>Anywhere with reliable internet. We just ask for a few hours of overlap with our core working window (UTC+8) for team syncs.</p></details>
-  <details><summary>Do you hire freelancers or part-time?</summary><p>Yes — marketing and content roles often start as contract or part-time arrangements, with room to grow into full-time.</p></details>
-  <details><summary>What language do we work in?</summary><p>English is our working language across the team. Japanese fluency is a big plus for JP-market roles.</p></details>
-  <details><summary>How long does the process take?</summary><p>From application to offer is typically two weeks. We keep it lean — no take-home marathons, no endless interview rounds.</p></details>
-</div>
-<h2>Don't see your role?</h2>
-<p>We're always open to exceptional people. Send your CV and a short note on how you'd help — we read everything.</p>
-<p class="cta-mail">Email: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>
-`;
-const partnershipsBody = `
-<h1 class="static-h1">Business Partnerships</h1>
-<p class="static-lead">We work with HTML5 game developers and publishers who want their game on a small, curated portal rather than a giant one.</p>
-<h2>For Game Developers &amp; Publishers</h2>
-<p>We take a finished HTML5 build, test that it loads and plays on a phone over a mobile connection, check what it reports and requests, and only then publish it with a written guide and its own page. If a game does not survive that, we do not list it. ${esc(SITE.name)} is not a submission archive — the catalogue is ${games.length} games deep, deliberately.</p>
-<h2>What listing involves</h2>
-<ul>
-  <li>We host the build and serve it from our own domain.</li>
-  <li>We write a guide for the game's page: how the mechanics work, how to get better, and how it behaves on phone and desktop.</li>
-  <li>We run a build-time scan of every delivered code file for analytics and advertising identifiers, and tell you what it finds before publishing.</li>
-  <li>You keep your own naming and credit on the game page.</li>
-</ul>
-<h2>What we do not offer</h2>
-<p>We are not currently running a paid-placement, revenue-share or advertising-buy programme, and we would rather say so here than in an email. If you want to reach our players, the way to do it is to make a game that gets through the check above. Monetisation on the site today runs through Google AdSense with a certified consent manager, and we disclose that in full in the <a href="/privacy-policy.html">Privacy Policy</a>.</p>
-<h2>Let's Talk</h2>
-<p>Tell us about your game and we'll try it. Email: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>
-`;
-const contactBody = `
-<h1 class="static-h1">Contact Zupilo</h1>
-<p class="static-lead">Have a question, some feedback, a game to share, or a business enquiry? We read every message and reply by email — usually within one business day.</p>
-<div class="contact-card">
-  <b>Email</b>
-  <p>The fastest way to reach us. Send your note to the address below and we'll get back to you.</p>
-  <a class="mail-btn" href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>
-</div>
-<h2>What can we help with?</h2>
-<ul>
-  <li><b>Player support</b> — a game that won't load, a display issue on your device, or anything else that got in the way of your fun.</li>
-  <li><b>Feedback &amp; suggestions</b> — what you'd like to see on Zupilo, or which games you love.</li>
-  <li><b>Game submissions</b> — built a polished HTML5 game? <a href="/partnerships.html">Partner with us</a>.</li>
-  <li><b>Business &amp; advertising</b> — partnerships and campaigns are handled on our <a href="/partnerships.html">Partnerships</a> page.</li>
-  <li><b>Privacy &amp; reporting</b> — to exercise a data right or report a concern (including copyright / DMCA), see our <a href="/privacy-policy.html">Privacy Policy</a>.</li>
-</ul>
-<h2>Before you write</h2>
-<p>Zupilo is a free, no-account games portal, so we never ask for personal details. The best way to contact us is email at the address above — there is no phone line or physical support desk. For billing or ad-privacy questions relating to Google, please use <a href="https://myadcenter.google.com/" rel="noopener noreferrer">Google's Ad Center</a>.</p>
-<p class="cta-mail">Email: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>
-`;
-const newsBody = (() => {
-  const edits = [
-    { date: '2026-09-28', tag: 'Site Update', title: 'A real 404 page, and a disclosure that matches the build audit', text: 'A dead link now lands on a proper page that points back into the catalogue instead of a bare server error. The privacy policy also stopped describing ad-SDK identifiers that sit dormant inside a few game bundles as if they were live trackers — it quotes what the release scan actually finds.', href: '/privacy-policy.html' },
-    { date: '2026-08-28', tag: 'Site Update', title: 'Zupilo gets a fresh new look', text: 'A brand-new light theme, a redesigned home page, richer category and tag pages and a faster play screen. Every corner of the portal was rebuilt to be quicker, cleaner and easier on the eyes.', href: '/about.html' },
-    { date: '2026-08-22', tag: 'Site Update', title: 'All Tags: browse the catalogue A to Z', text: 'The new All Tags page groups every tag alphabetically, so you can hop from "match-3" to "relaxing" in one click and discover whole corners of the arcade you hadn\'t tried yet.', href: '/tags.html' },
-    { date: '2026-08-15', tag: 'Featured', title: 'Featured lineup: six picks for August', text: 'Puzzle Yarn Fun, Water Sort, Chroma Jam, Hunter: Evolve Uprising, Bubble Safari and Block Puzzle: Save Girl headline this month\'s featured rail — hand-picked for quick sessions and lazy Sundays alike.', href: '/#featured' },
-    { date: '2026-08-05', tag: 'Site Update', title: 'A play screen built for focus', text: 'The in-game bar got a frosted-glass makeover, and every game now loads in a perfectly centred stage — portrait or landscape — on desktop and mobile alike.', href: '/about.html' },
-    { date: '2026-07-20', tag: 'Community', title: 'Favorites & Continue Playing arrive', text: 'Your browser now remembers what you love: tap the heart on any game card, and pick up right where you left off next visit. Everything stays privately on your device.', href: '/#favorites' }
-  ];
-  /* release feed: each entry is written from that game's own guide, so no two blurbs share a sentence
-     (a repeated "Play it free in your browser" tail on every item read as generated filler) */
-  const firstSentence = (s) => { const m = String(s || '').match(/^[\s\S]*?[.!?](?:\s|$)/); return (m ? m[0] : String(s || '')).trim(); };
-  const drops = [...games].sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || '')).slice(0, 6)
-    .map(g => {
-      const gd = GUIDES[g.slug];
-      const text = gd ? `${gd.verdict} ${firstSentence(gd.about[0])}` : `${(g.description || '')} Full guide on its page.`;
-      return { date: (g.publishedAt || '').slice(0, 10), tag: 'New Game', title: `${g.title} is now playable`, text, href: detailUrl(g), cover: coverUrl(g) };
-    });
-  const items = [...edits, ...drops].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  const [hero, ...rest] = items;
-  return `
-<h1 class="static-h1">News &amp; Updates</h1>
-<p class="static-lead">New games and site changes, in date order. Each entry links to the full guide on that game's page.</p>
-<a class="news-hero" href="${hero.href}">
-  <time datetime="${hero.date}">${hero.date}</time><span class="news-tag light">${hero.tag}</span>
-  <h2>${esc(hero.title)}</h2>
-  <p>${esc(hero.text)}</p>
-</a>
-${rest.map(n => `<article class="news-item">${n.cover ? `<img class="news-thumb" src="${n.cover}" alt="" loading="lazy" width="76" height="76">` : ''}<div class="news-main"><time datetime="${n.date}">${n.date}</time><span class="news-tag">${n.tag}</span><h2><a href="${n.href}">${esc(n.title)}</a></h2><p>${esc(n.text)}</p></div></article>`).join('\n')}
-`;
-})();
-const tagsBody = (() => {
-  const tags = [...allTags()].sort((a, b) => a.name.localeCompare(b.name));
-  const groups = new Map();
-  for (const t of tags) {
-    const c = t.name[0].toUpperCase();
-    const key = (c >= 'A' && c <= 'Z') ? c : '#';
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(t);
-  }
-  const secs = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-  const rail = secs.map(([letter]) => `<a href="#tg-${letter === '#' ? 'num' : letter}">${letter}</a>`).join('');
-  const blocks = secs.map(([letter, list]) => {
-    const id = letter === '#' ? 'num' : letter;
-    const hue = letter === '#' ? 265 : ((letter.charCodeAt(0) - 65) * 14) % 360;
-    return `<div class="tag-group" id="tg-${id}" style="--h:${hue}"><div class="tag-letter">${letter}</div><div class="tagcloud">${list.map(t => `<a class="t" href="/t/${t.slug}.html">${esc(t.name)}</a>`).join('')}</div></div>`;
-  }).join('\n');
-  return `
-<h1 class="static-h1">All Tags</h1>
-<p class="static-lead">Every tag on Zupilo, A to Z — jump straight to the kind of games you love.</p>
-<div class="az-rail">${rail}</div>
-${blocks}
-`;
-})();
-const privacyBody = `
-<h1 class="static-h1">Privacy Policy</h1>
-<p class="static-lead">Last updated: November 17, 2026. Zupilo is built to need as little of your data as possible — this page explains exactly what we collect, which third parties are involved, and the choices you have.</p>
-<div class="tldr">
-  <b class="h">Quick summary</b>
-  <ul>
-    <li>No accounts, no sign-ups — we never ask for your name, email or payment details.</li>
-    <li>Google AdSense ad serving is currently disabled.</li>
-    <li>Favorites and recent games live only in your browser, on your device.</li>
-    <li>We use Google Analytics 4 for site usage measurement. Analytics storage and advertising signals are disabled in our Google tag configuration.</li>
-  </ul>
-</div>
-<div class="toc">
-  <b class="h">Contents</b>
-  <ol>
-    <li><a href="#p-1">1. Introduction</a></li>
-    <li><a href="#p-2">2. What we never collect</a></li>
-    <li><a href="#p-3">3. What stays on your device</a></li>
-    <li><a href="#p-4">4. Local storage &amp; cookies</a></li>
-    <li><a href="#consent">5. Advertising</a></li>
-    <li><a href="#p-6">6. Third parties &amp; data disclosure</a></li>
-    <li><a href="#p-7">7. Analytics</a></li>
-    <li><a href="#p-8">8. How we use information</a></li>
-    <li><a href="#p-9">9. Third-party links &amp; content</a></li>
-    <li><a href="#p-10">10. Audience &amp; children's privacy</a></li>
-    <li><a href="#p-11">11. Data security</a></li>
-    <li><a href="#p-12">12. Retention &amp; your control</a></li>
-    <li><a href="#p-13">13. Your privacy rights</a></li>
-    <li><a href="#p-14">14. Changes to this policy</a></li>
-    <li><a href="#p-15">15. Contact</a></li>
-  </ol>
-</div>
-<h2 id="p-1">1. Introduction</h2>
-<p>Zupilo ("we", "us") operates www.zupilo.net, a free portal of browser games. This policy explains what information is collected when you use the site, where it lives, and the choices you have. We keep it in plain language on purpose — if anything is unclear, email us and we will happily explain.</p>
-<h2 id="p-2">2. What we never collect</h2>
-<ul>
-  <li>Playing does not require a name, email, password or payment details. If you email us, we receive the information you choose to send.</li>
-  <li>We do not buy or sell personal information, and we do not share your game progress with anyone.</li>
-  <li>We do not run our own cross-site tracking or browser fingerprinting.</li>
-</ul>
-<h2 id="p-3">3. What stays on your device</h2>
-<p>Features like <b>Favorites</b>, <b>Continue Playing</b> and interface preferences are stored in your browser's local storage. That data never leaves your device: we cannot read it, and it is not transmitted to our servers. </p>
-<h2 id="p-4">4. Local storage &amp; cookies</h2>
-<p>We use two kinds of storage, and we are explicit about which is which:</p>
-<ul>
-  <li><b>Functional (ours).</b> The favorites and recently played lists stay in local storage. The individual game interaction events described below may be sent to Google Analytics.</li>
-  <li><b>Analytics.</b> The Google tag is configured with analytics and advertising storage denied.</li>
-</ul>
-<p>Every cookie is inspectable and removable from your browser settings, and clearing site data removes ours completely.</p>
-<h2 id="consent">5. Advertising</h2>
-<p>Google AdSense ad serving is currently disabled. The publisher ID on the homepage and in <a href="/ads.txt">ads.txt</a> identifies the site for verification; neither requests an ad. Some games still show optional video buttons in their menus. Video bonuses can be unavailable when the game cannot serve a video.</p>
-<h2 id="p-6">6. Third parties &amp; data disclosure</h2>
-<p>Google Analytics 4 measures activity on site pages. Google processes technical signals that can include the page URL, device and browser information, and event details. See <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer">how Google uses data from sites that use its services</a>.</p>
-<h2 id="p-7">7. Analytics</h2>
-<p>Our Google tag records page views and events such as opening a game or saving a favorite. It is configured to deny analytics storage, ad storage, advertising personalization and advertising user data. Google may still receive cookieless measurement requests. No account or contact details are attached to these events. The privacy and terms pages do not load this tag.</p>
-<h2 id="p-8">8. How we use information</h2>
-<ul>
-  <li>Aggregated analytics help us decide which games to add and which features to improve.</li>
-  <li>Technical logs (such as error reports) are used only to keep the site running and secure.</li>
-  <li>We do not use these measurement events for ad personalization.</li>
-</ul>
-<h2 id="p-9">9. Third-party links &amp; content</h2>
-<p>Some pages link to external sites (for example, app store listings). Once you leave www.zupilo.net, the privacy practices of those sites apply. We encourage you to read their policies.</p>
-<h2 id="p-10">10. Audience &amp; children's privacy</h2>
-<p>Zupilo is a <b>general-audience</b> site designed for players aged 13 and over. It is <b>not directed at children under 13</b>, we do not target advertising at children, and we do not knowingly collect personal information from anyone, including children.</p>
-<p>If you have a question about a young player’s data, contact us at the address below.</p>
-<h2 id="p-11">11. Data security</h2>
-<p>The site uses HTTPS. Game progress and favorites are stored by your browser.</p>
-<h2 id="p-12">12. Retention &amp; your control</h2>
-<p>Favorites and recent games stay in the browser until you clear site data. Google Analytics retention is governed by the property settings and Google’s privacy policy.</p>
-<h2 id="p-13">13. Your privacy rights (GDPR / CCPA)</h2>
-<p>Contact us if you have a question about your data or rights. For data processed by Google, see the privacy information in section 6.</p>
-<h2 id="p-14">14. Changes to this policy</h2>
-<p>If we update this policy, we will post the new version on this page with a revised date.</p>
-<h2 id="p-15">15. Contact</h2>
-<div class="contact-card">
-  <b>Questions?</b>
-  <p>We read every message and usually reply within one business day.</p>
-  <a class="mail-btn" href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>
-</div>
-`;
-const termsBody = `
-<h1 class="static-h1">Terms of Service</h1>
-<p class="static-lead">Last updated: August 30, 2026. Fair, short and readable — the rules of the arcade, in plain English.</p>
-<div class="tldr">
-  <b class="h">Quick summary</b>
-  <ul>
-    <li>Zupilo is free for personal, non-commercial use — play as much as you like.</li>
-    <li>Don't attack, scrape at scale, or reverse-engineer the games.</li>
-    <li>Games and artwork belong to their respective owners; you get a license to play, not to redistribute.</li>
-    <li>The service is provided "as is" — we can't promise it will never hiccup.</li>
-  </ul>
-</div>
-<div class="toc">
-  <b class="h">Contents</b>
-  <ol>
-    <li><a href="#t-1">1. Accepting these terms</a></li>
-    <li><a href="#t-2">2. The service</a></li>
-    <li><a href="#t-3">3. Eligibility</a></li>
-    <li><a href="#t-4">4. Your license to use Zupilo</a></li>
-    <li><a href="#t-5">5. User conduct</a></li>
-    <li><a href="#t-6">6. Intellectual property</a></li>
-    <li><a href="#t-7">7. Third-party content &amp; links</a></li>
-    <li><a href="#t-8">8. Your local data</a></li>
-    <li><a href="#t-9">9. Disclaimer of warranties</a></li>
-    <li><a href="#t-10">10. Limitation of liability</a></li>
-    <li><a href="#t-11">11. Indemnification</a></li>
-    <li><a href="#t-12">12. Suspension &amp; termination</a></li>
-    <li><a href="#t-13">13. Governing law</a></li>
-    <li><a href="#t-14">14. Changes to the terms</a></li>
-    <li><a href="#t-15">15. Contact</a></li>
-  </ol>
-</div>
-<h2 id="t-1">1. Accepting these terms</h2>
-<p>By accessing or using www.zupilo.net (the "Service"), you agree to be bound by these Terms of Service and our <a href="/privacy-policy.html">Privacy Policy</a>. If you do not agree, please do not use the Service.</p>
-<h2 id="t-2">2. The service</h2>
-<p>Zupilo provides free, browser-based games and related editorial content. The Service is provided free of charge for personal, non-commercial use.</p>
-<h2 id="t-3">3. Eligibility</h2>
-<p>The Service is open to everyone and no account is required. If you are a minor, please use the site with a parent or guardian's awareness, in line with the guidance of your local jurisdiction.</p>
-<h2 id="t-4">4. Your license to use Zupilo</h2>
-<p>We grant you a limited, non-exclusive, non-transferable, revocable license to access and use the Service for personal entertainment. This license does not include any right to resell, redistribute or publicly perform the content.</p>
-<h2 id="t-5">5. User conduct</h2>
-<p>You agree not to:</p>
-<ul>
-  <li>attack, overload or disrupt the Service or its hosting (including denial-of-service attempts);</li>
-  <li>scrape or crawl the site at scale, or use automated tools to download games or assets in bulk;</li>
-  <li>reverse-engineer, decompile or modify games or software you do not own;</li>
-  <li>probe, scan or test the vulnerability of the Service or breach its security;</li>
-  <li>use the Service for any unlawful purpose or to transmit malicious code.</li>
-</ul>
-<h2 id="t-6">6. Intellectual property</h2>
-<p>Games, artwork, trademarks and other content remain the property of their respective owners. The Zupilo name, logo and site design are our property. Content is licensed to you solely for personal play and browsing on this site.</p>
-<h2 id="t-7">7. Third-party content &amp; links</h2>
-<p>Some pages link to external services (such as app store listings). We are not responsible for their content, availability or practices; linking does not imply endorsement.</p>
-<h2 id="t-8">8. Your local data</h2>
-<p>Favorites, recently played games and preferences are stored only in your browser. You are responsible for backing up or clearing that data; we cannot restore it because we never receive it.</p>
-<h2 id="t-9">9. Disclaimer of warranties</h2>
-<p>To the maximum extent permitted by law, the Service is provided "as is" and "as available", and we disclaim all implied warranties, including merchantability, fitness for a particular purpose and non-infringement. We do not guarantee uninterrupted or error-free service.</p>
-<h2 id="t-10">10. Limitation of liability</h2>
-<p>To the maximum extent permitted by law, Zupilo shall not be liable for any indirect, incidental, special or consequential damages arising from your use of the Service, including loss of data or game progress stored locally in your browser.</p>
-<h2 id="t-11">11. Indemnification</h2>
-<p>You agree to indemnify and hold Zupilo harmless from claims arising out of your breach of these terms or your misuse of the Service.</p>
-<h2 id="t-12">12. Suspension &amp; termination</h2>
-<p>We may modify, suspend or discontinue any part of the Service at any time, and may block access from addresses that abuse the Service, without liability.</p>
-<h2 id="t-13">13. Governing law</h2>
-<p>These terms are governed by the laws of the jurisdiction in which the Zupilo operator is established, without regard to conflict-of-law rules.</p>
-<h2 id="t-14">14. Changes to the terms</h2>
-<p>We may update these terms from time to time. The new version will be posted on this page with a fresh "last updated" date; continued use after changes constitutes acceptance.</p>
-<h2 id="t-15">15. Contact</h2>
-<div class="contact-card">
-  <b>Questions?</b>
-  <p>We read every message and usually reply within one business day.</p>
-  <a class="mail-btn" href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>
-</div>
-`;
-/* A dead link should still look like a maintained site, not a bare server error — so the 404
-   is built from the same shell as every other page and points back into the catalogue. */
-const notFoundBody = `
-<h1 class="static-h1">Page not found</h1>
-<p class="static-lead">No page lives at that address on ${esc(SITE.name)}. The link was most likely mistyped or has gone stale — the games themselves are all still here.</p>
-<h2>Get back to the catalogue</h2>
-<ul>
-  <li><a href="/">Home</a> — the full set of ${games.length} free games, featured first.</li>
-  <li>Browse a category: ${(data.categories || []).map(c => `<a href="/c/${c.slug}.html">${esc(c.name)}</a>`).join(', ')}.</li>
-  <li><a href="/tags.html">All tags</a> — every theme, A to Z.</li>
-  <li><a href="/news.html">News</a> — what was added, and when.</li>
-</ul>
-<p>The search box in the header of any page filters the catalogue by title, genre or tag.</p>
-<h2>Tell us about a broken link</h2>
-<p>If you landed here from a link on one of our own pages, that is our bug, and we would like to hear about it.</p>
-<p class="cta-mail">Email: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>
-`;
-function buildStaticPages() {
-  buildStaticPage({ slug: 'about', title: 'About Us — Zupilo', desc: 'About Zupilo, a free online games portal on a mission to make casual games effortless to play on any device.', h1: 'About Us', body: aboutBody, navActive: 'about' });
-  buildStaticPage({ slug: 'job', title: 'Careers — Zupilo', desc: 'Join Zupilo and help build the fastest, friendliest place to play casual HTML5 games. See open roles, benefits and how we hire.', h1: 'Careers', body: jobBody, faq: [
-    { q: 'Where can I work from?', a: 'Anywhere with reliable internet. We just ask for a few hours of overlap with our core working window (UTC+8) for team syncs.' },
-    { q: 'Do you hire freelancers or part-time?', a: 'Yes — marketing and content roles often start as contract or part-time arrangements, with room to grow into full-time.' },
-    { q: 'What language do we work in?', a: 'English is our working language across the team. Japanese fluency is a big plus for JP-market roles.' },
-    { q: 'How long does the process take?', a: 'From application to offer is typically two weeks. We keep it lean — no take-home marathons, no endless interview rounds.' }
-  ] });
-  buildStaticPage({ slug: 'partnerships', title: 'Partnerships — Zupilo', desc: 'Partner with Zupilo — for game developers, publishers, and brands looking to reach casual gamers worldwide.', h1: 'Partnerships', body: partnershipsBody });
-  buildStaticPage({ slug: 'contact', title: 'Contact Us — Zupilo', desc: 'Get in touch with Zupilo — email us for player support, feedback, game submissions, partnerships and privacy enquiries. We reply within one business day.', h1: 'Contact Us', body: contactBody });
-  buildStaticPage({ slug: 'news', title: 'News & Updates — Zupilo', desc: 'What\'s new on Zupilo — new game releases, features and announcements from the free online games portal.', h1: 'News', body: newsBody });
-  buildStaticPage({ slug: 'tags', title: 'All Tags — Zupilo', desc: 'Explore every game tag on Zupilo, A to Z — match-3, sort, relaxing, arcade and more. Jump straight to the games you love.', h1: 'All Tags', body: tagsBody });
-  /* Keep legal and consent information pages free of third-party tags. */
-  buildStaticPage({ slug: 'privacy-policy', title: 'Privacy Policy — Zupilo', desc: 'How Zupilo handles local game progress, browser storage, Google Analytics and advertising.', h1: 'Privacy Policy', body: privacyBody, analytics: false });
-  buildStaticPage({ slug: 'terms-of-service', title: 'Terms of Service — Zupilo', desc: 'The terms that govern your use of Zupilo, the free online games portal. Fair, simple and player-friendly.', h1: 'Terms of Service', body: termsBody, analytics: false });
-  /* The 404 exists for the human who followed a bad link, and for a reviewer who goes looking
-     for one — so it is deliberately noindex and kept out of the sitemap. */
-  buildStaticPage({ slug: '404', file: '404.html', title: 'Page not found — Zupilo', desc: 'That page is not on www.zupilo.net. Get back to the game catalogue, the categories or the tag index.', h1: 'Page not found', body: notFoundBody, analytics: false, robots: 'noindex, follow' });
-  write('careers.html', redirectStub('/job.html'));
-  console.log('9 static pages generated');
-}
-
-/* ---------- category page ---------- */
-function buildCategory(cat) {
-  const list = games.filter(g => g.category.toLowerCase() === cat.slug);
-  const url = 'https://' + SITE.domain + '/c/' + cat.slug + '.html';
-  const title = esc(cat.name) + ' Games — Play Free Online | ' + esc(SITE.name);
-  const desc = 'Play free ' + esc(cat.name.toLowerCase()) + ' games online. ' + esc(cat.description) + ' Instant play in your browser — no download, mobile-friendly.';
-  const bcrumb = {
-    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://' + SITE.domain + '/' },
-      { '@type': 'ListItem', position: 2, name: cat.name + ' Games', item: url }
-    ]
-  };
-  const itemList = {
-    '@context': 'https://schema.org', '@type': 'ItemList',
-    name: cat.name + ' Games', description: cat.description,
-    itemListElement: list.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: 'https://' + SITE.domain + detailUrl(g), name: g.title }))
-  };
-  const m = catMeta(cat.slug);
-  const copy = CAT_COPY[cat.slug] || null;
-  const catQ = copy ? copy.faq : [];
-  const catFaq = catQ.map(f => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('');
-  const catFaqLd = catQ.length ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: catQ.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) })}</script>` : '';
-  const tagSet = new Map();
-  for (const g of list) for (const t of (g.tags || [])) { const s = tagSlug(t); if (s && !tagSet.has(s)) tagSet.set(s, t); }
-  const catTagCloud = `<div class="tagcloud">${[...tagSet].map(([s, name]) => `<a class="t" href="/t/${s}.html">${esc(name)}</a>`).join('')}</div>`;
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>${title}</title>
-<meta name="description" content="${desc}">
-<link rel="canonical" href="${url}">
-<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-<meta name="googlebot" content="index, follow">
-${HEAD_ICONS}
-<meta name="theme-color" content="#F5F6FA">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="${esc(SITE.name)}">
-<meta property="og:title" content="${title}">
-<meta property="og:description" content="${desc}">
-<meta property="og:url" content="${url}">
-<meta property="og:image" content="https://${esc(SITE.domain)}/assets/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Zupilo — free online games, instant good times">
-<meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">${JSON.stringify(bcrumb)}</script>
-<script type="application/ld+json">${JSON.stringify(itemList)}</script>
-${headMeasurement()}
-<link rel="stylesheet" href="/assets/css/style.css">
-<link rel="stylesheet" href="/assets/css/portal.css">
-</head>
-<body>
-${topbar(cat.slug)}
-<main class="container" id="main-content" tabindex="-1">
-  <nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="sep">›</span><span class="cur">${esc(cat.name)} Games</span></nav>
-  <section class="hero" style="margin-top:18px">
-    <div>
-      <h1><span class="h-emoji">${m.emoji}</span> ${esc(cat.name)} Games</h1>
-      <p>${copy ? esc(copy.lead) : esc(cat.description) + ' Play instantly in your browser — no download, no sign-up, free forever.'}</p>
-      <div class="badges"><span class="b">${list.length} games</span><span class="b">Mobile-friendly</span><span class="b">Free</span></div>
-    </div>
-  </section>
-  <section class="block">
-    <div class="section-head"><h2>All ${esc(cat.name)} Games</h2></div>
-    <div class="grid">${list.map((g, i) => cardHtml(g, { first: i < 4 })).join('')}</div>
-  </section>
-  <section class="block">
-    <div class="section-head"><h2>Which ${esc(cat.name.toLowerCase())} game to play first</h2></div>
-    <p class="cat-note">One line per game, written from the full guide on its page — the shortest way to tell these apart before opening anything.</p>
-    <ul class="pick-list">
-      ${list.map(g => `<li><a href="${detailUrl(g)}"><b>${esc(g.title)}</b></a>${GUIDES[g.slug] ? ' — ' + esc(GUIDES[g.slug].verdict) : ' — ' + esc(g.description)}</li>`).join('\n      ')}
-    </ul>
-  </section>
-  <section class="block">
-    <div class="section-head"><h2>Browse ${esc(cat.name)} Tags</h2></div>
-    ${catTagCloud}
-  </section>
-  <section class="block">
-    <div class="section-head"><h2>${esc(cat.name)} Games — FAQ</h2></div>
-    <div class="faq">${catFaq}</div>
-    ${catFaqLd}
-  </section>
-  <section class="block seo-intro">
-    <div class="section-head"><h2>About ${esc(cat.name.toLowerCase())} games on ${esc(SITE.name)}</h2></div>
-    ${copy ? copy.body.map(p => `<p>${esc(p)}</p>`).join('\n    ') : `<p>${esc(cat.description)}</p>`}
-  </section>
-</main>
-${footer()}
-${bottomNav('')}
-<script src="/assets/js/app.js"></script>
-<script src="/assets/js/discovery.js" defer></script>
-</body>
-</html>`;
-  write('c/' + cat.slug + '.html', html);
-}
-function buildCategories() { ensureDir('c'); for (const c of (data.categories || [])) buildCategory(c); console.log(`${(data.categories || []).length} category pages generated`); }
-
-/* ---------- tag landing pages ---------- */
-function buildTags() {
-  ensureDir('t');
-  const tags = allTags();
-  let n = 0;
-  for (const t of tags) {
-    const list = games.filter(g => (g.tags || []).map(tagSlug).includes(t.slug));
-    if (!list.length) continue;
-    const url = 'https://' + SITE.domain + '/t/' + t.slug + '.html';
-    const title = esc(t.name) + ' Games — Play Free Online | ' + esc(SITE.name);
-    const desc = 'Play free ' + esc(t.name) + ' games online in your browser. ' + list.length + ' hand-picked ' + esc(t.name) + ' games — no download, mobile-friendly, free forever.';
-    const bcrumb = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://' + SITE.domain + '/' },
-      { '@type': 'ListItem', position: 2, name: t.name + ' Games', item: url } ] };
-    const itemList = { '@context': 'https://schema.org', '@type': 'ItemList', name: t.name + ' Games', itemListElement: list.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: 'https://' + SITE.domain + detailUrl(g), name: g.title })) };
-    const related = tags.filter(x => x.slug !== t.slug).slice(0, 14);
-    const cats = [...new Set(list.map(g => g.category))];
-    const catLine = 'These titles are filed under ' + cats.map(c => {
-      const dc = (data.categories || []).find(x => x.name.toLowerCase() === c.toLowerCase());
-      return dc ? `<a href="/c/${dc.slug}.html">${esc(c)}</a>` : esc(c);
-    }).join(' and ') + '.';
-    /* tag listings are near-duplicate surfaces of the catalogue: crawlable for internal links,
-       but out of the index — a 171-word page is thin content, not a landing page */
-    const robotsMeta = 'noindex, follow';
-    const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>${title}</title>
-<meta name="description" content="${desc}">
-<link rel="canonical" href="${url}">
-<meta name="robots" content="${robotsMeta}">
-<meta name="googlebot" content="${robotsMeta}">
-${HEAD_ICONS}
-<meta name="theme-color" content="#F5F6FA">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="${esc(SITE.name)}">
-<meta property="og:title" content="${title}">
-<meta property="og:description" content="${desc}">
-<meta property="og:url" content="${url}">
-<meta property="og:image" content="https://${esc(SITE.domain)}/assets/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Zupilo — free online games, instant good times">
-<meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">${JSON.stringify(bcrumb)}</script>
-<script type="application/ld+json">${JSON.stringify(itemList)}</script>
-${headMeasurement()}
-<link rel="stylesheet" href="/assets/css/style.css">
-<link rel="stylesheet" href="/assets/css/portal.css">
-</head>
-<body>
-${topbar('categories')}
-<main class="container" id="main-content" tabindex="-1">
-  <nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="sep">›</span><span class="cur">${esc(t.name)} Games</span></nav>
-  <section class="hero" style="margin-top:18px">
-    <div>
-      <h1><span class="h-emoji">#️⃣</span> ${esc(t.name)} Games</h1>
-      <p>${list.length} free ${esc(t.name)} games you can play instantly in your browser — no download, no sign-up, mobile-friendly.</p>
-      <div class="badges"><span class="b">${list.length} games</span><span class="b">Free</span><span class="b">Instant play</span></div>
-    </div>
-  </section>
-  <section class="block">
-    <div class="section-head"><h2>All ${esc(t.name)} Games</h2></div>
-    <div class="grid">${list.map((g, i) => cardHtml(g, { first: i < 4 })).join('')}</div>
-  </section>
-  <section class="block">
-    <div class="section-head"><h2>${esc(t.name)} games, one line each</h2></div>
-    <p class="cat-note">Written from the full guide on each game's page. ${catLine}</p>
-    <ul class="pick-list">
-      ${list.map(g => `<li><a href="${detailUrl(g)}"><b>${esc(g.title)}</b></a>${GUIDES[g.slug] ? ' — ' + esc(GUIDES[g.slug].verdict) : ' — ' + esc(g.description)}</li>`).join('\n      ')}
-    </ul>
-  </section>
-  <section class="block">
-    <div class="section-head"><h2>More Tags</h2></div>
-    <div class="tagcloud">${related.map(x => `<a class="t" href="/t/${x.slug}.html">${esc(x.name)} <em>${x.count}</em></a>`).join('')}</div>
-  </section>
-</main>
-${footer()}
-${bottomNav('')}
-<script src="/assets/js/app.js"></script>
-<script src="/assets/js/discovery.js" defer></script>
-</body>
-</html>`;
-    write('t/' + t.slug + '.html', html);
-    n++;
-  }
-  console.log(`${n} tag pages generated`);
-}
-
-/* ---------- guides: standalone editorial articles ---------- */
-function articleBodyHtml(a) {
-  return `
-<h1 class="static-h1">${esc(a.title)}</h1>
-<p class="kicker">${esc(a.kicker)} &nbsp;·&nbsp; ${a.minutes} min read</p>
-<p class="static-lead">${esc(a.desc)}</p>
-${a.intro.map(p => `<p>${esc(p)}</p>`).join('\n')}
-${a.sections.map(s => `\n<h2>${esc(s.h)}</h2>\n${(s.p || []).map(p => `<p>${esc(p)}</p>`).join('\n')}${s.list ? `\n<ul>${s.list.map(li => `<li>${esc(li)}</li>`).join('')}</ul>\n` : ''}`).join('')}
-<p>${esc(a.closing)}</p>
-<h2>Related on ${esc(SITE.name)}</h2>
-<ul>${a.links.map(l => `<li><a href="${l.href}">${esc(l.label)}</a></li>`).join('')}</ul>`;
-}
-
-function buildGuides() {
-  ensureDir('guides');
-  for (const a of ARTICLES) {
-    const url = 'https://' + SITE.domain + '/guides/' + a.slug + '.html';
-    const title = a.title + ' | ' + SITE.name + ' Guides';
-    const jsonld = {
-      '@context': 'https://schema.org', '@type': 'Article', headline: a.title, description: a.desc,
-      url, datePublished: '2026-09-18', inLanguage: 'en',
-      author: { '@type': 'Organization', name: SITE.name, url: 'https://' + SITE.domain + '/about.html' },
-      publisher: { '@type': 'Organization', name: SITE.name, url: 'https://' + SITE.domain + '/' }
-    };
-    const bcrumb = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://' + SITE.domain + '/' },
-      { '@type': 'ListItem', position: 2, name: 'Guides', item: 'https://' + SITE.domain + '/guides.html' },
-      { '@type': 'ListItem', position: 3, name: a.title, item: url } ] };
-    const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>${esc(title)}</title>
-<meta name="description" content="${esc(a.desc)}">
-<link rel="canonical" href="${url}">
-<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
-<meta name="googlebot" content="index, follow">
-${HEAD_ICONS}
-<meta name="theme-color" content="#F5F6FA">
-<meta property="og:type" content="article">
-<meta property="og:site_name" content="${esc(SITE.name)}">
-<meta property="og:title" content="${esc(a.title)}">
-<meta property="og:description" content="${esc(a.desc)}">
-<meta property="og:url" content="${url}">
-<meta property="og:image" content="https://${esc(SITE.domain)}/assets/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Zupilo — free online games, instant good times">
-<meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">${JSON.stringify(jsonld)}</script>
-<script type="application/ld+json">${JSON.stringify(bcrumb)}</script>
-${headMeasurement()}
-<link rel="stylesheet" href="/assets/css/style.css">
-<link rel="stylesheet" href="/assets/css/portal.css">
-</head>
-<body>
-${topbar('')}
-<main class="container" id="main-content" tabindex="-1">
-  <nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="sep">›</span><a href="/guides.html">Guides</a><span class="sep">›</span><span class="cur">${esc(a.kicker)}</span></nav>
-  <section class="static">
-    <div class="prose">
-${articleBodyHtml(a)}
-    </div>
-  </section>
-</main>
-${footer()}
-${bottomNav('')}
-<script src="/assets/js/app.js"></script>
-<script src="/assets/js/discovery.js" defer></script>
-</body>
-</html>`;
-    write('guides/' + a.slug + '.html', html);
-  }
-  const hubBody = `
-<h1 class="static-h1">Game Guides &amp; Playing Tips</h1>
-<p class="kicker">Written by ${esc(SITE.name)}</p>
-<p class="static-lead">Long-form notes on the games in this catalogue: how their mechanics actually work, the techniques that carry across the genre, and what happens on your device when you play a browser game. Every guide here was written after reading what the shipped game contains — no filler and no invented numbers.</p>
-<div class="guides-grid">
-${ARTICLES.map(a => `  <a href="/guides/${a.slug}.html"><em>${esc(a.kicker)} · ${a.minutes} min</em><b>${esc(a.title)}</b><span>${esc(a.desc)}</span></a>`).join('\n')}
-</div>
-<h2>Where to start</h2>
-<p>If you play the sorting games — water glasses, screws, shelves and stacks — the genre guide is the one that pays off fastest, because all four run on the same constraint. If you keep losing match-3 levels with two pieces left, the move-budget article is about how the stages are priced rather than how sharp your eye is.</p>
-<p>Parents and anyone cautious about free game sites should read the safety and family guides first: they explain browser storage, optional in-game buttons and what the site measures.</p>
-<h2>Browse the catalogue</h2>
-<ul>
-  <li><a href="/c/puzzle.html">Puzzle games</a> — sorting, stacking, matching and routing.</li>
-  <li><a href="/c/action.html">Action games</a> — shooters, tanks and squad battles.</li>
-  <li><a href="/c/arcade.html">Arcade games</a> — short, fast, score-chasing rounds.</li>
-</ul>`;
-  buildStaticPage({ slug: 'guides', title: 'Game Guides & Playing Tips — Zupilo', desc: 'In-depth guides to free browser games: sorting-puzzle strategy, match-3 move budgets, touch controls, and what actually happens on your device.', h1: 'Guides', body: hubBody });
-  console.log(`${ARTICLES.length} guide articles + guides.html generated`);
-}
-
-/* ---------- sitemap ---------- */
-function buildSitemap() {
-  const today = new Date().toISOString().slice(0, 10);
-  const pages = [
-    ['index.html', '/', '1.0'],
-    ...ARTICLES.map(a => [`guides/${a.slug}.html`, `/guides/${a.slug}.html`, '0.8']),
-    ...(data.categories || []).map(c => [`c/${c.slug}.html`, `/c/${c.slug}.html`, '0.9']),
-    ...['about', 'job', 'partnerships', 'contact', 'news', 'guides', 'tags', 'privacy-policy', 'terms-of-service'].map(s => [`${s}.html`, `/${s}.html`, '0.7']),
-    ...games.map(g => [`hyper-feed/${g.slug}/game.html`, detailUrl(g), '0.8'])
-  ];
-  const urls = pages.map(([file, path, priority]) => {
-    const url = `https://${SITE.domain}${path}`;
-    const lastmod = changedPages.has(file) ? today : previousDates.get(url) || today;
-    return `  <url><loc>${url}</loc><lastmod>${lastmod}</lastmod><priority>${priority}</priority></url>`;
-  }).join('\n');
-  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
-  console.log('sitemap.xml generated');
-}
-
-function buildSiteMetadata() {
-  const publisher = 'google.com, ' + SITE.adsense.replace(/^ca-/, '') + ', DIRECT, f08c47fec0942fa0';
-  if (readFileSync(dist('ads.txt'), 'utf8').trim() !== publisher) {
-    throw new Error('ads.txt does not match the configured Google publisher');
-  }
-  write('robots.txt', `User-agent: *
-Allow: /
-
-Sitemap: https://${SITE.domain}/sitemap.xml
+<link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/portal.css">${evidence ? '<link rel="stylesheet" href="/assets/css/evidence.css">' : ''}<link rel="alternate" type="application/rss+xml" title="Zupilo journal" href="/rss.xml">
+<meta property="og:site_name" content="Zupilo"><meta property="og:locale" content="en_US"><meta property="og:type" content="${type}"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}"><meta property="og:url" content="${canonical}">
+${art ? `<meta property="og:image" content="${origin}/assets/fantasy/${art.file}.webp"><meta property="og:image:alt" content="${e(art.alt)}">` : ''}
+<meta name="twitter:card" content="${art ? 'summary_large_image' : 'summary'}"><meta name="twitter:title" content="${e(title)}"><meta name="twitter:description" content="${e(description)}">
+${art ? `<meta name="twitter:image" content="${origin}/assets/fantasy/${art.file}.webp">` : ''}
+${index ? `<script type="application/ld+json">${json({ '@context': 'https://schema.org', '@graph': graph })}</script>` : ''}
+${path === '/' ? `<meta name="google-adsense-account" content="${e(site.publisher)}">` : ''}
+${measure ? analyticsTag() : ''}
+<script src="/assets/js/journal.js" defer></script>
+</head><body class="${path === '/' ? 'home-page' : 'inner-page'}">${nav(active)}<main id="main" tabindex="-1">${main}</main>${footer()}</body></html>
 `);
-  write('site.webmanifest', JSON.stringify({ name: SITE.name + ' — Free Online Games', short_name: SITE.name, description: SITE.tagline, start_url: '/', scope: '/', display: 'standalone', orientation: 'any', background_color: '#F5F6FA', theme_color: '#6254E8', icons: [{ src: '/assets/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }, { src: '/assets/logo.png', sizes: '512x512', type: 'image/png', purpose: 'any' }] }, null, 2) + '\n');
+  if (index) pages.push(canonical);
+}
+const cardTitles = {
+  'sorting-puzzles': 'Why keep an empty bottle?',
+  'touch-controls-portrait-vs-landscape': 'Find your touch',
+  'keyboard-controls-not-working': 'Where do your keys go?',
+  'browser-game-save-data': 'Keep your progress',
+  'a-parents-guide': 'A first round, together'
+};
+function card(article, featured = false) {
+  const sizes = featured ? '(max-width: 680px) 280px, (max-width: 920px) 44vw, (min-width: 1600px) 350px, 23vw' : '(max-width: 680px) calc(100vw - 80px), (max-width: 920px) 44vw, (min-width: 1600px) 440px, 29vw';
+  return `<article class="story${featured ? ' story-featured' : ''}" data-search="${e([article.title, article.description, article.topic, article.answer].join(' ').toLowerCase())}">
+<a class="story-photo" href="${articleUrl(article)}" tabindex="-1" aria-hidden="true">${picture(articleArt(article), false, sizes)}<span class="story-open">${uiIcon('book')}</span></a>
+<div class="story-body"><a class="category" href="${topicUrl(article.topicData)}">${e(article.topicData.short)}</a>
+<h3><a href="${articleUrl(article)}">${e(featured ? cardTitles[article.slug] || article.title : article.title)}</a></h3>
+<p>${e(article.description)}</p><div class="story-meta"><span>Zupilo Editorial</span><span>${article.minutes} min read</span></div></div></article>`;
+}
+function sectionHeader(title, label, link = '') {
+  return `<div class="section-title"><div>${label ? `<p class="eyebrow">${label}</p>` : ''}<h2>${title}</h2></div>${link}</div>`;
+}
+function topicTiles() {
+  return topics.map(t => `<a class="topic-tile ${t.color}" href="${topicUrl(t)}"><h3>${t.short}</h3><p>${t.description}</p><span class="topic-count">${ARTICLES.filter(a => a.topic === t.title).length} ${ARTICLES.filter(a => a.topic === t.title).length === 1 ? 'guide' : 'guides'}</span></a>`).join('');
+}
+const publisherRecord = `google.com, ${site.publisher.slice(3)}, DIRECT, f08c47fec0942fa0`;
+if (read('ads.txt').trim() !== publisherRecord) throw new Error('Publisher and ads.txt must match');
+for (const retired of ['hyper-feed/', 'g/', 'c/', 't/', 'games/', 'assets/relay/', 'play.html', 'games.json']) {
+  if (existsSync(new URL(retired, import.meta.url))) throw new Error(`Remove retired game content before building: ${retired}`);
+}
+for (const dir of ['guides/', 'topics/']) mkdirSync(new URL(dir, import.meta.url), { recursive: true });
+
+const sortingDiagram = `<figure class="sorting-diagram" aria-label="Worked sorting example with four bottles">
+<div class="diagram-heading"><span>THE OPENING POSITION</span><span>2 pieces per bottle</span></div>
+<div class="bottles">
+<div class="bottle-group"><div class="bottle"><span class="piece piece-blue">Blue</span><span class="piece piece-red">Red</span></div><strong>A</strong></div>
+<div class="bottle-group"><div class="bottle"><span class="piece piece-red">Red</span><span class="piece piece-blue">Blue</span></div><strong>B</strong></div>
+<div class="bottle-group"><div class="bottle bottle-empty"><span>Empty</span></div><strong>C</strong></div>
+<div class="bottle-group"><div class="bottle bottle-empty"><span>Empty</span></div><strong>D</strong></div>
+</div><figcaption>Move one top piece onto a matching color or into an empty bottle. Keep a spare space for what comes next.</figcaption></figure>`;
+const sortingTable = '<div class="example-table" role="region" aria-label="Sorting example before and after" tabindex="0"><table><caption>Three moves, with bottle D still free</caption><thead><tr><th scope="col">Bottle</th><th scope="col">Before, top to bottom</th><th scope="col">After the three moves</th></tr></thead><tbody><tr><th scope="row">A</th><td>Blue, red</td><td>Red, red</td></tr><tr><th scope="row">B</th><td>Red, blue</td><td>Empty</td></tr><tr><th scope="row">C</th><td>Empty</td><td>Blue, blue</td></tr><tr><th scope="row">D</th><td>Empty</td><td>Empty</td></tr></tbody></table></div>';
+
+const subjects = [
+  { label: 'All guides', href: '/guides.html', icon: 'book', id: 'all' },
+  { label: 'Puzzles', href: '/topics/puzzle-mechanics.html', icon: 'puzzle' },
+  { label: 'Controls', href: '/topics/controls-and-devices.html', icon: 'controller' },
+  { label: 'Browser basics', href: '/topics/playing-on-the-web.html', icon: 'globe' },
+  { label: 'For families', href: '/guides/a-parents-guide.html', icon: 'heart' },
+  { label: 'Our journal', href: '/topics/editorial.html', icon: 'quill' }
+];
+const quickReads = [
+  ['keyboard-controls-not-working', 'Keyboard focus', 'controller'],
+  ['browser-game-lag', 'A smoother session', 'globe'],
+  ['plan-a-puzzle-route', 'Plan your path', 'puzzle'],
+  ['timed-vs-move-limited-puzzles', 'Make moves count', 'book'],
+  ['accessible-browser-game-settings', 'Play comfortably', 'heart'],
+  ['are-free-browser-games-safe', 'Before you begin', 'quill']
+];
+publish({ path: '/', title: 'Browser game guides, puzzle strategy & better play', description: 'Discover the joy in browser games. Explore thoughtful guides to puzzles, comfortable controls, browser saves and your next clever move.', active: 'home', art: artworks.hero, main: `
+<section class="hero" data-hero aria-label="Zupilo discoveries" aria-roledescription="carousel">
+<div class="hero-scenes">
+  <div class="hero-scene hero-scene-garden is-active" data-hero-slide role="group" aria-label="Lantern garden">${picture(artworks.hero, true, '(max-width: 680px) 1680px, 100vw')}</div>
+  <div class="hero-scene hero-scene-puzzle" data-hero-slide role="group" aria-label="Puzzle discoveries" hidden>${picture(artworks.puzzle, false, '100vw')}</div>
+  <div class="hero-scene hero-scene-controls" data-hero-slide role="group" aria-label="Comfortable controls" hidden>${picture(artworks.controls, false, '100vw')}</div>
+</div>
+<div class="hero-content wrap"><div class="hero-copy"><p class="hero-eyebrow">Browser game guides & ideas</p><h1>Find your next<br> <em>little wonder.</em></h1><p class="hero-description">Thoughtful guides for playful minds.<br> Discover the joy behind every clever move.</p><div class="hero-actions"><a class="button button-gold" href="/guides.html">${uiIcon('book')}<span>Explore the guides</span></a><a class="hero-secondary" href="/topics.html">Find your topic</a></div></div></div>
+<div class="hero-controls" data-hero-controls hidden><button type="button" data-hero-step="-1" aria-label="Previous scene">${uiIcon('left')}</button><div class="hero-dots">${['Lantern garden','Puzzle discoveries','Comfortable controls'].map((label,i) => `<button type="button" data-hero-index="${i}" aria-pressed="${i===0}" aria-label="Show ${label}"></button>`).join('')}</div><button type="button" data-hero-step="1" aria-label="Next scene">${uiIcon('right')}</button><button class="hero-pause" type="button" data-hero-pause aria-pressed="false">Pause rotation</button></div>
+<span class="visually-hidden" data-hero-status role="status" aria-live="polite"></span>
+</section>
+<div class="main-panel">
+<nav class="subject-nav" aria-label="Explore guide subjects">${subjects.map((subject,i) => `<a class="subject-link${i===0 ? ' is-selected' : ''}" href="${subject.href}"><span class="subject-icon icon-${subject.icon}" aria-hidden="true"></span><span>${subject.label}</span></a>`).join('')}</nav>
+<section class="section-block editor-picks" aria-labelledby="reading-heading">${sectionHeader('<span id="reading-heading">Editor’s picks</span>', '', '<a class="text-link" href="/guides.html">View all guides</a>')}<div class="stories stories-featured">${['sorting-puzzles','keyboard-controls-not-working','browser-game-save-data','a-parents-guide'].map(findArticle).map(a => card(a, true)).join('')}</div></section>
+<section class="section-block quick-section" aria-labelledby="quick-heading">${sectionHeader('<span id="quick-heading">Quick reads</span>', '', '<a class="text-link" href="/guides.html">More to explore</a>')}<div class="quick-reads">${quickReads.map(([slug,label,icon]) => `<a class="quick-read" href="${articleUrl(findArticle(slug))}"><span class="quick-icon subject-icon icon-${icon}" aria-hidden="true"></span><strong>${label}</strong><span>${findArticle(slug).minutes} min read</span></a>`).join('')}</div></section>
+<section class="section-block topic-section" aria-labelledby="topics-heading">${sectionHeader('<span id="topics-heading">Follow your curiosity</span>', '', '<a class="text-link" href="/topics.html">Browse topics</a>')}<div class="topic-grid">${topicTiles()}</div></section>
+<section class="editor-note"><div><p class="eyebrow">Made for curious players</p><h2>A little more understanding.<br> A little more joy.</h2></div><div><p>Clear examples, helpful answers and a closer look at the little details that make play feel good.</p><a class="text-link" href="/editorial-policy.html">Meet the Zupilo journal</a></div></section>
+</div>` });
+
+const itemList = (articles) => ({ '@type': 'ItemList', itemListElement: articles.map((a, i) => ({ '@type': 'ListItem', position: i + 1, name: a.title, url: origin + articleUrl(a) })) });
+publish({ path: '/guides.html', title: 'Browser game guides & puzzle strategy', description: 'Find guides to sorting puzzles, match-three choices, browser saves, keyboard controls and accessible settings. Search all Zupilo articles.', active: 'guides', crumbs: [['Guides', '/guides.html']], schema: [itemList(ARTICLES)], main: `
+<div class="wrap library">${breadcrumbs([['Guides']])}<header class="page-intro"><p class="eyebrow">The Zupilo journal</p><h1>Find your next good read.</h1><p class="lead">Practical explanations for the moves on the board and the browser around it.</p></header>
+<form class="guide-search" id="find" action="/guides.html" role="search"><label for="guide-query">Find a guide</label><div><input id="guide-query" type="search" name="q" placeholder="Try “keyboard”, “saves” or “puzzles”…" autocomplete="off"><button class="button" type="submit">Search</button></div><p id="search-status" role="status">${ARTICLES.length} guides to explore</p></form>
+<nav class="topic-pills" aria-label="Guide topics"><a href="/guides.html" aria-current="page">All guides</a>${topics.map(t => `<a href="${topicUrl(t)}">${t.short}</a>`).join('')}</nav>
+<div class="stories" id="guide-results">${ARTICLES.map(a => card(a)).join('')}</div><div id="search-empty" class="search-empty" hidden><h2>No guides found</h2><p>Try a broader word, such as “controls” or “browser”.</p><button class="button" id="clear-search" type="button">Show all guides</button></div></div>` });
+
+publish({ path: '/topics.html', title: 'Explore puzzle thinking, controls & browser essentials', description: 'Browse Zupilo’s guide collections for puzzle mechanics, controls and devices, playing on the web, and editorial practice.', active: 'topics', crumbs: [['Topics', '/topics.html']], main: `
+<div class="wrap library">${breadcrumbs([['Topics']])}<header class="page-intro"><p class="eyebrow">Browse by interest</p><h1>A question worth exploring.</h1><p class="lead">Follow a question. Find a collection of explanations that work together.</p></header><div class="topic-grid topic-index">${topicTiles()}</div></div>` });
+for (const topic of topics) {
+  const collection = ARTICLES.filter(a => a.topic === topic.title);
+  publish({ path: topicUrl(topic), title: topic.short + ' guides', description: topic.description + ' Read practical Zupilo explanations and worked examples.', active: 'topics', crumbs: [['Topics', '/topics.html'], [topic.short, topicUrl(topic)]], schema: [itemList(collection)], main: `
+<div class="wrap library">${breadcrumbs([['Topics', '/topics.html'], [topic.short]])}<header class="page-intro"><p class="eyebrow">A Zupilo collection</p><h1>${e(topic.short)}</h1><p class="lead">${topic.description}</p></header><div class="collection-intro"><p>${topic.paragraphs[0]}</p><details><summary>About this collection</summary>${topic.paragraphs.slice(1).map(p => `<p>${p}</p>`).join('')}</details></div><div class="stories">${collection.map(a => card(a)).join('')}</div></div>` });
 }
 
-/* ---------- compliance audit (read-only: flags trackers, never edits any file) ----------
-   Third-party endpoints can hide inside delivered game builds, where the page-level CMP
-   does not reach them (they run in the /play.html iframe). We cannot change game code, so
-   the build surfaces them on every run instead. */
-const TRACKER_URL_RE = /https?:\/\/[A-Za-z0-9._-]*(?:googletagmanager|doubleclick|googlesyndication|admob|topon|anythink|umeng|integralads|chartboost|appads|unity\.com|gameads)[A-Za-z0-9._\/-]*/gi;
-const GA_ID_RE = /\bG-[A-Z0-9]{6,}\b/g;
-const PUB_ID_RE = /\b(?:ca-)?pub-\d{10,16}\b/g;
-const ADMOB_UNIT_RE = /\bca-app-pub-\d{10,16}(?:\/\d+)?\b/g;
-const AUDIT_MAX_LINES = 25;
+for (const article of ARTICLES) {
+  const path = articleUrl(article);
+  const sectionId = (i) => 'section-' + i;
+  const related = article.related.map(findArticle);
+  const art = articleArt(article);
+  const schema = { '@type': 'Article', '@id': origin + path + '#article', headline: article.title, description: article.description, abstract: article.answer, inLanguage: 'en', articleSection: article.topic, author: { '@id': author['@id'] }, publisher: { '@id': organization['@id'] }, mainEntityOfPage: { '@id': origin + path + '#webpage' }, image: origin + '/assets/fantasy/' + art.file + '.webp', dateModified: updated, wordCount: article.words, citation: article.references.map(r => r.url) };
+  publish({ path, title: searchTitles[article.slug], description: article.description, active: 'guides', type: 'article', art, evidence: !!article.evidence, schema: [schema], crumbs: [['Guides', '/guides.html'], [article.topicData.short, topicUrl(article.topicData)], [article.title, path]], main: `
+<div class="reading-progress" aria-hidden="true"><span id="reading-progress"></span></div>
+<article class="wrap article-shell">${breadcrumbs([['Guides', '/guides.html'], [article.topicData.short, topicUrl(article.topicData)], [article.title]])}
+<header class="article-header"><a class="category" href="${topicUrl(article.topicData)}">${article.topicData.short}</a><h1>${e(article.title)}</h1><p class="lead">${e(article.description)}</p><div class="article-byline"><a href="/about.html#editors">By Zupilo Editorial</a><span>Updated <time datetime="${updated}">${displayDate}</time></span><span>${article.minutes} min read</span><button class="copy-link" type="button">Copy link</button><span class="copy-status" role="status"></span></div></header>
 
-function walkCodeFiles(dir, depth, out) {
-  if (depth > 7) return out;
-  let entries;
-  try { entries = readdirSync(dir, { withFileTypes: true }); } catch (e) { return out; }
-  for (const e of entries) {
-    const p = join(dir, e.name);
-    if (e.isDirectory()) walkCodeFiles(p, depth + 1, out);
-    else if (/\.(?:html?|js)$/i.test(e.name)) out.push(p);
-  }
-  return out;
+<section class="quick-answer article-summary" id="quick-answer" aria-label="The short answer"><p class="eyebrow">The short answer</p><p>${e(article.answer)}</p></section>
+<figure class="article-cover">${picture(art, true, '(max-width: 700px) 100vw, 75vw')}<figcaption>Illustration · Zupilo</figcaption></figure>
+<div class="article-layout"><aside class="article-toc" aria-label="On this page"><p>In this guide</p><nav><a href="#quick-answer">The short answer</a>${article.evidence ? `<a href="#worked-example">${e(article.evidence.heading)}</a>` : ''}${article.sections.map(([title], i) => `<a href="#${sectionId(i)}">${e(title)}</a>`).join('')}<a href="#questions">Common questions</a><a href="#sources">${article.references.length ? 'Sources & further reading' : 'About the examples'}</a></nav></aside>
+<div class="prose">${article.evidence ? `<section class="evidence-section evidence-block" id="worked-example" aria-labelledby="worked-example-heading"><p class="eyebrow">An original Zupilo explainer</p><h2 id="worked-example-heading">${e(article.evidence.heading)}</h2><p>${e(article.evidence.summary)}</p>${article.evidence.html}</section>` : ''}
+<section class="takeaways"><h2>Keep these in mind</h2><ul>${article.takeaways.map(t => `<li>${e(t)}</li>`).join('')}</ul></section>
+${article.sections.map(([title, paragraphs], i) => `<section class="article-section" id="${sectionId(i)}"><h2>${e(title)}</h2>${paragraphs.map(p => `<p>${e(p)}</p>`).join('')}${article.slug === 'sorting-puzzles' && i === 0 ? sortingDiagram : ''}${article.slug === 'sorting-puzzles' && i === 1 ? sortingTable : ''}</section>`).join('')}
+<section id="questions" class="faq"><h2>Common questions</h2>${article.faq.map(q => `<details><summary>${e(q.question)}</summary><p>${e(q.answer)}</p></details>`).join('')}</section>
+<section id="sources" class="sources"><h2>${article.references.length ? 'Sources & further reading' : 'About the examples'}</h2><p>${article.references.length ? 'The technical explanations in this guide draw on the official browser and accessibility documentation below.' : 'This guide uses constructed examples with their own starting conditions and rules. Follow those assumptions when checking each step, then compare them with the rules of your game.'}</p><ul>${article.references.map(r => `<li><a href="${e(r.url)}" rel="noopener noreferrer">${e(r.title)}</a></li>`).join('')}</ul></section>
+<div class="correction-note"><p>Spotted a rule or setting that needs checking? <a href="/contact.html">Send a correction</a> with this page’s address.</p><a href="/editorial-policy.html">Read our editorial policy</a></div></div></div>
+</article><section class="wrap section-block related">${sectionHeader('Keep exploring', 'Related reading')}<div class="stories stories-two">${related.map(a => card(a)).join('')}</div></section>` });
 }
 
-function ownIds() {
-  const ids = new Set();
-  if (SITE.adsense) ids.add(String(SITE.adsense).replace(/^ca-/, '').replace(/^pub-/, ''));
-  if (SITE.ga) ids.add(String(SITE.ga));
-  return ids;
-}
+const info = [
+  ['/about.html', 'About Zupilo', 'A browser game journal for curious players.', 'about',
+    `<section><h2>Small questions worth exploring</h2><p>Zupilo is an English-language journal about browser games, the decisions inside a puzzle and the technology around a round. We write for curious players who want an explanation they can use.</p><p>Our guides look at everyday details. How much is an empty sorting slot worth? Why do arrow keys move the page? What happens to a save when you switch browsers? Each article starts with a question and follows it through a concrete example.</p></section><section id="editors"><h2>Zupilo Editorial</h2><p>Articles are credited to Zupilo Editorial, the site’s publishing identity. We use worked examples for puzzle explanations and official browser documentation for technical guidance. We distinguish the rules in an example from behavior that depends on a particular game.</p><p>AI tools assist with drafting and illustration. The journal’s <a href="/editorial-policy.html">editorial policy</a> explains our checks and approach to corrections.</p></section><section><h2>See the reasoning</h2><p>Follow an original <a href="/guides/sorting-puzzles.html#worked-example">four-move sorting example</a>, compare <a href="/guides/browser-game-save-data.html#worked-example">isolated browser-storage observations</a>, or trace <a href="/guides/keyboard-controls-not-working.html#worked-example">where a keyboard event went</a>. Each explanation gives its starting conditions, steps and limits. The browser checks include the tested engine versions and a method note.</p></section><section><h2>Start with a question</h2><p>The <a href="/topics/puzzle-mechanics.html">puzzle-thinking collection</a> explains constraints and choices. <a href="/topics/controls-and-devices.html">Controls and devices</a> covers input and settings. <a href="/topics/playing-on-the-web.html">Browser essentials</a> explains saves, performance and site permissions.</p><p>For a correction or question about an article, use our <a href="/contact.html">contact page</a>.</p></section><section><h2>A little visual wonder</h2><p>Our garden, mascot and editorial illustrations are created with AI assistance to accompany the guides. Worked examples explain their own rules in the article text.</p></section>`],
+  ['/editorial-policy.html', 'Editorial policy', 'How Zupilo uses worked examples, browser sources and corrections.', '',
+    '<section><h2>Explain something a reader can use</h2><p>Every guide should answer a specific question. We state the assumptions behind a puzzle example, explain the effect of a move and give the reader a way to check whether the reasoning applies to their board. Browser guides follow a small sequence of observable checks.</p></section><section><h2>Sources and examples</h2><p>Technical passages link to relevant browser help or web-platform documentation. The source list sits beside each article. Original worked examples are illustrations of rules, with enough detail to follow the reasoning. A play-test claim should identify the release, device and conditions observed.</p><p>Controls, menus and storage behavior can vary by browser and game. When advice depends on a setting, the guide should tell readers what to look for and what might change.</p></section><section><h2>AI assistance and attribution</h2><p>We use AI assistance for drafting and illustration. We check example steps, source relevance, internal consistency and the connection between the article and its title before publication. Articles use the Zupilo Editorial byline. Worked examples state their own rules.</p></section><section><h2>Dates and corrections</h2><p>The update date reflects a substantive edit to the guide. We do not refresh it automatically each time a page is built. To report an issue, send the article URL, the passage in question and a short description of what happened. We use that information to check the source or example and amend the relevant guidance.</p><p>Our <a href="/contact.html">contact page</a> lists the editorial email address.</p></section>'],
+  ['/contact.html', 'Contact & corrections', 'Tell us about an article, a broken link or a browser setting that needs checking.', '',
+    `<section><h2>Write to Zupilo</h2><p>Email <a href="mailto:${e(site.contact)}">${e(site.contact)}</a> for editorial questions, corrections and problems with the website.</p></section><section><h2>Help us find the issue</h2><p>Include the page address and the sentence or step you are asking about. For a browser problem, mention the device and browser you used, what you expected to happen and what happened instead.</p><p>For a rule example, point to the move or assumption that needs checking. A clear description helps us reproduce the situation and correct the relevant passage.</p></section><section><h2>What happens next</h2><p>We check the report against the article and its sources. A substantive change receives an updated date on the page. Our <a href="/editorial-policy.html">editorial policy</a> describes how we handle sources and corrections.</p></section>`],
+  ['/privacy-policy.html', 'Privacy policy', 'How the Zupilo journal handles site measurement and contact messages.', '',
+    '<section><h2>Site measurement</h2><p>Zupilo has no account or payment system. We use Google Analytics on public editorial pages. Analytics storage, advertising storage and advertising personalization are denied in our tag configuration. Google may still receive cookieless measurement requests. <a href="https://policies.google.com/technologies/partner-sites">Read how Google processes data from partner sites.</a></p></section><section><h2>Search and links</h2><p>The guide search filters article titles and descriptions in your browser. Search terms appear in the page URL so you can bookmark a search. External source links take you to other organizations’ websites and their privacy practices apply there.</p></section><section><h2>Advertising and contact</h2><p>AdSense ad serving is disabled. The verification record in ads.txt does not request ads. If you email us, we receive the information you choose to send. Use the <a href="/contact.html">contact page</a> for privacy questions.</p></section>'],
+  ['/terms-of-service.html', 'Terms of use', 'Terms for reading and using the Zupilo journal.', '',
+    '<section><h2>Reading and linking</h2><p>Zupilo makes its guides available for personal reading. The writing and art remain the property of their respective owners. You may link to journal pages. Reuse beyond applicable exceptions requires permission.</p></section><section><h2>Examples and browser behavior</h2><p>Articles describe specific worked examples and general browser behavior. Game rules, device settings and browser interfaces can vary. Read the assumptions in an example and check relevant settings on your own device.</p></section><section><h2>Corrections</h2><p><a href="/contact.html">Contact Zupilo</a> if you believe a passage needs correction or a link is broken. The <a href="/editorial-policy.html">editorial policy</a> explains the approach to sources and updates.</p></section>']
+];
+for (const [path, title, description, active, body] of info) publish({ path, title, description, active, measure: active === 'about', crumbs: [[title, path]], main: `<article class="wrap info">${breadcrumbs([[title]])}<header class="page-intro"><p class="eyebrow">The Zupilo journal</p><h1>${e(title)}</h1><p class="lead">${e(description)}</p></header><div class="prose">${body}</div></article>` });
+publish({ path: '/404.html', title: 'Page not found', description: 'Find practical browser game guides in the Zupilo journal.', index: false, measure: false, main: '<section class="wrap missing"><p class="eyebrow">404 · Page not found</p><h1>Let’s find a new way in.</h1><p class="lead">This address is out of date. Explore the journal for puzzle thinking, controls and browser know-how.</p><a class="button" href="/guides.html">Explore the guides</a></section>' });
 
-function auditTrackers() {
-  const roots = [dist('hyper-feed'), resolve(ROOT, '..', 'puzzle-yarnfun')];
-  const mine = ownIds();
-  const findings = [];
-  let scanned = 0;
-  for (const root of roots) {
-    if (!existsSync(root)) continue;
-    const inGames = basename(root) === 'hyper-feed';
-    for (const file of walkCodeFiles(root, 0, [])) {
-      /* skip the intro page we generate into each game folder — it is a consent-covered
-         portal page, not a delivered game bundle, and carries our own AdSense tag */
-      if (inGames && basename(file) === 'game.html') continue;
-      let src;
-      try { src = readFileSync(file, 'utf8'); } catch (e) { continue; }
-      /* the shell block build.mjs injects at the end of <head> is our own consent-covered tag set,
-         the same one game.html carries — drop it so this audit keeps describing the shipped bundle */
-      if (inGames) src = src.replace(SHELL_RE, '');
-      scanned++;
-      if (!/googletagmanager|doubleclick|googlesyndication|pub-|G-[A-Z0-9]{6,}/i.test(src)) continue;
-      const urls = [...new Set((src.match(TRACKER_URL_RE) || []).map((u) => u.replace(/["');,]+$/, '')))];
-      /* AdMob unit ids only fire through a host-app bridge (AitaBridge/aitaBridge),
-         which never exists in a browser — inert here, live the moment this is wrapped. */
-      const admob = src.match(ADMOB_UNIT_RE) || [];
-      const rest = src.replace(ADMOB_UNIT_RE, '');
-      const ids = new Set();
-      for (const m of rest.match(GA_ID_RE) || []) ids.add(m);
-      for (const m of rest.match(PUB_ID_RE) || []) ids.add(m);
-      const isOurs = (id) => mine.has(String(id).replace(/^(?:ca-|pub-)/, ''));
-      const foreign = [...ids].filter((id) => !isOurs(id));
-      if (!urls.length && !foreign.length && !admob.length) continue;
-      const loadsOnWeb = urls.some((u) => /googletagmanager|googlesyndication|doubleclick/i.test(u));
-      findings.push({
-        file: relative(ROOT, file),
-        scope: inGames ? 'game bundle' : 'standalone page',
-        level: loadsOnWeb ? 'RISK [web-tracker]  ' : 'INFO [native-bridge]',
-        tail: (inGames && loadsOnWeb ? 'loads on web, outside CMP reach' : admob.length && !loadsOnWeb ? `${admob.length} AdMob unit id(s), inert until wrapped in an app` : 'declared page tag'),
-        ids: [...new Set([...foreign, ...admob])].slice(0, 2).join(', ')
-      });
-    }
-  }
-  const risks = findings.filter((f) => f.level.startsWith('RISK')).length;
-  console.log(`compliance audit: ${scanned} code files scanned, ${findings.length} reference ad/tracking ids (${risks} load on the web)`);
-  if (!findings.length) return;
-  findings.sort((a, b) => (a.level < b.level ? 1 : a.level > b.level ? -1 : a.file < b.file ? -1 : 1));
-  findings.slice(0, AUDIT_MAX_LINES).forEach((f) => {
-    console.log(`  ${f.level} ${f.file}  (${f.scope}: ${f.tail})${f.ids ? '  ->  ' + f.ids.slice(0, 120) : ''}`);
-  });
-  if (findings.length > AUDIT_MAX_LINES) console.log(`  ... and ${findings.length - AUDIT_MAX_LINES} more`);
-  console.log('  note: RISK lines must appear in the privacy policy disclosure table; INFO lines only matter if this site is ever wrapped in a native app (then UMP consent is required).');
-}
-
-/* ---------- channel routing (vercel.json) ----------
-   Every game is reachable under ~50 distribution-channel URL prefixes
-   (browser-push, lockscreen, globalsearch-bd-1 … ) handed to partner surfaces for traffic
-   attribution. None of these is separate content: /<prefix>/<slug>/… is only a rewrite onto the
-   shipped page under /hyper-feed/<slug>/…, so ONE rule per prefix maps the whole subtree — the
-   entry HTML and every relative asset it loads. The rules are generated from channels.json, so
-   adding a channel touches only that file. Each channel copy carries X-Robots-Tag: noindex, follow
-   so these funnels never dilute the canonical /hyper-feed/<slug>/ pages in search. Re-running this
-   replaces only the channel rules; hand-authored entries (the /loveat proxy, the asset cache headers)
-   survive. */
-const SEG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;   /* one clean path segment */
-function expandChannels() {
-  let raw;
-  try { raw = read('channels.json').channels || []; }
-  catch { return null; }
-  const out = [];
-  let stopped = 0;
-  for (const c of raw) {
-    /* 已停投 (status: "stopped") channels stay in the registry as documentation but get no route;
-       flip the value back to "active"/"new" and re-run to re-arm the prefix. "new" (需新增) is live. */
-    if (c.status === 'stopped') { stopped++; continue; }
-    if (!c.prefix || !SEG_RE.test(c.prefix)) { console.error(`channel routing: skip bad prefix "${c.prefix}"`); continue; }
-    out.push(c.prefix);
-    const n = Number(c.variants || 0);
-    for (let i = 1; i <= n; i++) out.push(`${c.prefix}-${i}`);
-  }
-  if (stopped) console.log(`channel routing: ${stopped} stopped prefix(es) registered but not routed`);
-  return [...new Set(out)];
-}
-function genVercelConfig() {
-  const FILE = 'vercel.json';
-  const prefixes = expandChannels();
-  const cfg = existsSync(dist(FILE)) ? JSON.parse(readFileSync(dist(FILE), 'utf8')) : {};
-  cfg.rewrites = cfg.rewrites || [];
-  cfg.headers = cfg.headers || [];
-  const alternateRedirects = alternateGames.flatMap(g =>
-    [`/g/${g.slug}.html`, `/hyper-feed/${g.slug}/game.html`]
-      .map(source => ({ source, destination: detailUrl(g), permanent: true }))
-  );
-  cfg.redirects = (cfg.redirects || []).filter(o => !alternateRedirects.some(r => r.source === o.source));
-  cfg.redirects.unshift(...alternateRedirects);
-  const legacyRoute = '/g/:slug.html';
-  cfg.redirects = (cfg.redirects || []).filter(o => o.source !== legacyRoute);
-  cfg.redirects.push({ source: legacyRoute, destination: '/hyper-feed/:slug/game.html', permanent: true });
-  cfg.redirects = cfg.redirects.filter(o => o.source !== '/index.html' && !o.has?.some(h => h.type === 'host' && h.value === 'zupilo.net'));
-  cfg.redirects.unshift({ source: '/:path*', has: [{ type: 'host', value: 'zupilo.net' }], destination: 'https://www.zupilo.net/:path*', permanent: true });
-  cfg.redirects.push({ source: '/index.html', destination: '/', permanent: true });
-  cfg.redirects = cfg.redirects.filter(o => o.source !== '/careers.html');
-  cfg.redirects.push({ source: '/careers.html', destination: '/job.html', permanent: true });
-  const rawEntry = '/hyper-feed/:slug/index.html';
-  cfg.headers = cfg.headers.filter(o => o.source !== rawEntry);
-  cfg.headers.push({ source: rawEntry, headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }] });
-  const isChannel = (o) => !!o && typeof o.source === 'string' && !!prefixes && prefixes.some((p) => o.source === `/${p}/:slug/:path*`);
-  cfg.rewrites = cfg.rewrites.filter((o) => !isChannel(o));
-  cfg.headers = cfg.headers.filter((o) => !isChannel(o));
-  if (prefixes) {
-    for (const p of prefixes) {
-      cfg.rewrites.push({ source: `/${p}/:slug/:path*`, destination: `/hyper-feed/:slug/:path*` });
-      cfg.headers.push({ source: `/${p}/:slug/:path*`, headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }] });
-    }
-  }
-  /* Long immutable cache for content-hashed game assets. Cocos roots the engine entry / style /
-     application / splash under <name>.<hex>.<ext> at the game folder root; those carry a content
-     hash so their URL changes whenever bytes do — safe to pin for a year and kill the repeat-visit
-     revalidation round-trip. The :file custom pattern requires a `.hex.ext` segment, so the
-     NON-hashed root files that a re-export overwrites in place (main.js, style-desktop.css,
-     splash.png, cocos2d-js-min.js …) are excluded and keep the default must-revalidate.
-     Matches 3-segment paths only, so canonical /hyper-feed and every channel alias both benefit,
-     while hashed subdir files (assets/, src/) stay on their existing 86400 rule. */
-  const IMMUT = '/:prefix/:slug/:file([^/]*\\.[0-9a-f]{4,}\\.(?:js|css|json|png|webp|wasm|mp3|mp4))';
-  cfg.headers = cfg.headers.filter((o) => o.source !== IMMUT);
-  cfg.headers.push({ source: IMMUT, headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] });
-  write(FILE, JSON.stringify(cfg, null, 2) + '\n');
-  console.log(`channel routing: ${prefixes ? prefixes.length : 0} prefixes → matching rewrites + noindex headers (+ immutable cache for hashed assets)`);
-}
-
-/* Per-export cache busting for the game boot chain. Cocos 2.x exports overwrite their boot files
-   in place — main.js, style-desktop.css, cocos2d-js-min.js, src/settings.*.js carry no content
-   hash — so a browser (or a partner webview) holding bytes from the previous export keeps playing
-   the old build after we ship a new one. Here every relative, query-free reference in a game's
-   index.html gets ?v=<md5-8 of the file it points at>; files whose name already embeds a content
-   hash (name.<hex6>.ext) are born versioned and are skipped. Re-runs recompute the same digest, so
-   the step is idempotent and only touches disk state the export already had.
-   RESOURCE HINTS ARE OFF-LIMITS: a preload/prefetch hint must carry the exact URL the engine will
-   ask for later, otherwise the hint warms a different cache key and the file is fetched twice
-   (measured on royalmatcher: a stamped preload of the 511 KB engine chunk = two full downloads,
-   +350 ms, plus a console "preloaded but not used" warning). Only real <script src> and
-   <link rel=stylesheet href> tags are stamped — the browser requests those URLs verbatim. */
-function versionStampAssets() {
-  const HASHED = /\.[0-9a-f]{4,}\.(?:js|css|json|png|webp|wasm|mp3|mp4)$/i;
-  const HINT = /rel="(?:preload|modulepreload|prefetch|dns-prefetch|preconnect)"/;
-  const REF = /\b((?:src|href)=")([^"]*?\.(?:js|css|json))(\?[^"]*)?"/g;
-  let touched = 0, stamped = 0;
-  for (const slug of readdirSync(dist('hyper-feed'))) {
-    const htmlPath = dist(`hyper-feed/${slug}/index.html`);
-    if (!existsSync(htmlPath)) continue;
-    const dir = `hyper-feed/${slug}`;
-    const before = readFileSync(htmlPath, 'utf8');
-    const after = before.split('\n').map((line) => {
-      /* Three deterministic repairs, in order: heal the doubled closing quote an older version of
-         this step could emit, drop our own previous digest so the current file content decides the
-         value, then stamp. Resource hints are the one exception — a preload/prefetch URL has to be
-         byte-identical to what the engine asks for later, so hints get stripped and left alone. */
-      const cleaned = line
-        .replace(/\?v=[0-9a-f]{8}(?=")/g, '')
-        .replace(/\.(js|css|json)""/g, '.$1"');
-      if (HINT.test(cleaned)) return cleaned;
-      return cleaned.replace(REF, (whole, attr, ref, qs) => {
-        if (qs) return whole;                                  /* an explicit ? already wins */
-        if (!ref || /^(https?:|\/\/|\/|data:|mailto:|tel:)/.test(ref)) return whole;  /* remote or site-absolute */
-        const file = dist(`${dir}/${ref.replace(/^\.\//, '')}`);
-        if (!existsSync(file)) return whole;                   /* nothing on disk: don't invent a query */
-        if (HASHED.test(ref)) return whole;                    /* self-versioned already */
-        const v = createHash('md5').update(readFileSync(file)).digest('hex').slice(0, 8);
-        stamped++;
-        return `${attr}${ref}?v=${v}"`;
-      });
-    }).join('\n');
-    if (after !== before) { writeFileSync(htmlPath, after, 'utf8'); touched++; }
-  }
-  console.log(`version stamp: ${stamped} refs rewritten across ${touched} game page(s)`);
-}
-
-/* ---------- run ---------- */
-copyCovers();
-copyAvatars();
-buildHome();
-buildDetails();
-installGameShell();
-buildLegacyPlayerTags();
-versionStampAssets();
-buildCategories();
-buildTags();
-buildStaticPages();
-buildGuides();
-buildSitemap();
-buildSiteMetadata();
-genVercelConfig();
-auditTrackers();
-console.log('Build complete.');
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(url => `  <url><loc>${url}</loc><lastmod>${updated}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+write('robots.txt', `User-agent: *\nAllow: /\nDisallow: /tests/\nDisallow: /build.mjs\nDisallow: /content.articles.mjs\nDisallow: /content.expansion.mjs\nDisallow: /content.evidence.mjs\nDisallow: /site.json\n\nSitemap: ${origin}/sitemap.xml\n`);
+write('rss.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Zupilo journal</title><link>${origin}/</link><description>Puzzle thinking, controls and browser know-how.</description><language>en</language>${ARTICLES.map(a => `<item><title>${e(a.title)}</title><link>${origin}${articleUrl(a)}</link><guid>${origin}${articleUrl(a)}</guid><description>${e(a.answer)}</description></item>`).join('')}</channel></rss>\n`);
+write('site.webmanifest', JSON.stringify({ name: 'Zupilo', short_name: 'Zupilo', start_url: '/', display: 'standalone', theme_color: '#332054', background_color: '#fff0eb', icons: [{ src: '/assets/brand/zupilo-mark.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }, { src: '/assets/brand/zupilo-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/assets/brand/zupilo-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }] }, null, 2) + '\n');
+console.log(`Built ${pages.length} indexable editorial pages, ${ARTICLES.length} guides and a custom 404. No games.`);

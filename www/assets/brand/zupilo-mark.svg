@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>
+  <linearGradient id="prism" x1=".12" y1=".03" x2=".8" y2="1">
+    <stop stop-color="#fff092"/><stop offset=".28" stop-color="#ffb16a"/><stop offset=".63" stop-color="#ff70b5"/><stop offset="1" stop-color="#a168f1"/>
+  </linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+    <stop stop-color="#fff8cf"/><stop offset=".55" stop-color="#ffc1db"/><stop offset="1" stop-color="#9862e0"/>
+  </linearGradient>
+  <filter id="shadow" x="-.4" y="-.3" width="1.8" height="1.9"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#681d99" flood-opacity=".3"/></filter>
+</defs><g filter="url(#shadow)">
+  <path d="M24 10Q16 6 16 17V82Q16 93 26 87L85 54Q94 49 84 43Z M38 33Q36 32 36 35V66Q36 69 39 67L66 52Q70 50 66 47Z" fill="url(#prism)" fill-rule="evenodd" stroke="url(#edge)" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M23 16V78" fill="none" stroke="#fff4bd" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+  <path d="M41 35L66 49L40 64" fill="none" stroke="#fff7e6" stroke-width="1" stroke-linejoin="round" opacity=".35"/>
+</g></svg>

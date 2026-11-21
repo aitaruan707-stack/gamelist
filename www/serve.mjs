@@ -1,4 +1,4 @@
-/* Tapzens — zero-dependency static preview server.
+/* Zupilo — zero-dependency static preview server.
    Sends Cache-Control: no-store on everything so preview webviews and phone
    browsers never serve stale HTML/JSON/JS while iterating on the site. */
 import { createServer } from 'node:http';
@@ -59,4 +59,4 @@ createServer(async (req, res) => {
     res.writeHead(404, { 'Cache-Control': 'no-store' });
     res.end('Not found');
   }
-}).listen(PORT, '0.0.0.0', () => console.log('tapzens preview on :' + PORT + ' (no-store)'));
+}).listen(PORT, '0.0.0.0', () => console.log('Zupilo preview on :' + PORT + ' (no-store)'));

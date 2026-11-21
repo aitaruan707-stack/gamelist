@@ -1,52 +1,116 @@
-/* Dependency-free regression checks for the generated search and navigation surfaces.
-   Run after node build.mjs: node tests/site-integrity.mjs */
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { resolve } from 'node:path';
-const root = fileURLToPath(new URL('..', import.meta.url));
-const read = path => readFileSync(resolve(root, path), 'utf8');
-const { site, games } = JSON.parse(read('games.json'));
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { ARTICLES } from '../content.articles.mjs';
+import { NEW_ARTICLES, ARTICLE_DETAILS } from '../content.expansion.mjs';
+import { EVIDENCE } from '../content.evidence.mjs';
+
+const root = new URL('../', import.meta.url);
+const read = (file) => readFileSync(new URL(file, root), 'utf8');
+const site = JSON.parse(read('site.json'));
 const origin = `https://${site.domain}`;
-const sitemap = read('sitemap.xml');
-const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-assert.equal(new Set(urls).size, urls.length, 'Sitemap must not duplicate URLs');
-assert.equal(site.ga, 'G-XJVV1PM7D5');
-assert.equal(origin, 'https://www.zupilo.net');
-assert.ok(read('robots.txt').includes(`Sitemap: ${origin}/sitemap.xml`));
-assert.ok(!read('robots.txt').includes('Disallow:'), 'Do not hide the raw entry noindex directive from Google');
-for (const url of urls) {
-  assert.ok(url.startsWith(origin + '/'), `Wrong sitemap host: ${url}`);
-  const path = new URL(url).pathname.slice(1) || 'index.html';
-  const html = read(path);
-  assert.equal((html.match(/<h1\b/g) || []).length, 1, `${path}: one main heading`);
-  assert.ok(html.includes(`<link rel="canonical" href="${url}">`), `${path}: self canonical`);
-  assert.ok(!/<meta name="robots" content="[^"]*noindex/.test(html), `${path}: sitemap pages must be indexable`);
-  assert.ok(!/Tapzens|tapzens\.com|G-06KHTP8DZZ/.test(html), `${path}: stale public identity`);
-  assert.equal((html.match(/id="games-data"/g) || []).length, 1, `${path}: one catalogue`);
-  const data = JSON.parse(html.match(/<script type="application\/json" id="games-data">(.*?)<\/script>/s)[1]);
-  assert.equal(data.games.length, games.filter(game => !game.alternateOf).length, `${path}: search the whole catalogue`);
-  const analytics = !['privacy-policy.html', 'terms-of-service.html'].includes(path);
-  assert.equal((html.match(/googletagmanager.com\/gtag\/js\?id=G-XJVV1PM7D5/g) || []).length, Number(analytics), `${path}: one analytics tag`);
-  for (const [, json] of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)) JSON.parse(json);
-  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
-  assert.equal(new Set(ids).size, ids.length, `${path}: IDs must be unique`);
-  assert.ok(ids.includes('main-content'), `${path}: keyboard skip target`);
-  for (const [, ref] of html.matchAll(/(?:href|src)="(\/[^"?#]*)/g)) {
-    assert.ok(existsSync(resolve(root, '.' + (ref === '/' ? '/index.html' : ref))), `${path}: broken local reference ${ref}`);
+const urls = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
+const articles = [...ARTICLES, ...NEW_ARTICLES];
+const evidenceSlugs = ['sorting-puzzles', 'browser-game-save-data', 'keyboard-controls-not-working'];
+const evidenceCovers = { 'sorting-puzzles': 'sorting', 'browser-game-save-data': 'saves', 'keyboard-controls-not-working': 'keyboard' };
+const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const countWords = text => text.trim().split(/\s+/).filter(Boolean).length;
+assert.deepEqual(Object.keys(EVIDENCE).sort(), evidenceSlugs.toSorted(), 'Three original explainers remain published');
+assert.equal(new Set(urls).size, articles.length + 12);
+assert.ok(read('robots.txt').includes(origin + '/sitemap.xml'));
+assert.equal(read('ads.txt').trim(), `google.com, ${site.publisher.slice(3)}, DIRECT, f08c47fec0942fa0`);
+const retired = ['hyper-feed/', 'g/', 'c/', 't/', 'games/', 'assets/relay/', 'assets/covers/', 'assets/shots/', 'play.html', 'games.json', 'channels.json', 'site-game.mjs'];
+for (const path of retired) assert.ok(!existsSync(new URL(path, root)), path);
+let documents = 0;
+const titles = new Set();
+for (const section of ['', 'guides/', 'topics/']) {
+  for (const file of readdirSync(new URL(section, root)).filter(f => f.endsWith('.html'))) {
+    const path = section + file;
+    const html = read(path);
+    documents++;
+    assert.doesNotMatch(html, /<iframe\b|<canvas\b|adsbygoogle\.js|fundingchoicesmessages|3338178325446150|games-data|Relay Garden|VideoGame/i, path);
+    assert.equal([...html.matchAll(/<h1\b/g)].length, 1, path + ': single primary heading');
+    const title = html.match(/<title>(.*?)<\/title>/)[1];
+    assert.ok(!titles.has(title), path + ': unique title');
+    titles.add(title);
+    if (file === '404.html') {
+      assert.ok(html.includes('noindex, follow'));
+    } else {
+      const url = origin + '/' + (file === 'index.html' ? '' : path);
+      assert.ok(html.includes(`rel="canonical" href="${url}"`), path + ': canonical');
+      assert.ok(urls.includes(url), path + ': sitemap');
+      const structured = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+      const graph = structured['@graph'];
+      assert.ok(graph.some(node => node['@type'] === 'Organization'));
+      assert.ok(graph.some(node => node['@type'] === 'WebSite'));
+      if (section === 'guides/') {
+        const article = articles.find(a => a.slug + '.html' === file);
+        const data = graph.find(node => node['@type'] === 'Article');
+        assert.equal(data.headline, article.title);
+        assert.equal(data.abstract, ARTICLE_DETAILS[article.slug].answer);
+        assert.ok(data.wordCount >= 500, path + ': substantial readable content');
+        assert.ok(html.includes(`datetime="${data.dateModified}"`));
+        assert.ok(graph.some(node => node['@type'] === 'BreadcrumbList'));
+        assert.equal([...html.matchAll(/\bid="quick-answer"/g)].length, 1, path + ': one short answer');
+        assert.match(html, /<section\b[^>]*class="[^"]*\bquick-answer\b[^"]*"[^>]*id="quick-answer"/, path + ': short answer styling');
+        const answerPosition = html.indexOf('id="quick-answer"');
+        const coverPosition = html.indexOf('<figure class="article-cover"');
+        assert.ok(answerPosition > html.indexOf('<header class="article-header"') && answerPosition < coverPosition, path + ': answer precedes decorative cover');
+        assert.ok(html.includes('id="questions"'));
+        const detail = ARTICLE_DETAILS[article.slug];
+        const evidence = EVIDENCE[article.slug];
+        const references = [...new Map([...detail.references, ...(evidence?.references || [])].map(ref => [ref.url, ref])).values()];
+        assert.deepEqual(data.citation, references.map(ref => ref.url), path + ': all sources included in metadata');
+        for (const ref of references) {
+          const source = new URL(ref.url);
+          assert.equal(source.protocol, 'https:', path + ': source uses HTTPS');
+          assert.ok(source.hostname && ref.title.trim(), path + ': named source');
+          assert.ok(html.includes(escapeHtml(ref.url)) && html.includes(escapeHtml(ref.title)), path + ': visible source ' + ref.url);
+        }
+        if (evidence) {
+          assert.equal([...html.matchAll(/\bid="worked-example"/g)].length, 1, path + ': one original explainer');
+          assert.match(html, /<section\b[^>]*id="worked-example"[^>]*aria-labelledby="worked-example-heading"/, path + ': labelled explainer');
+          assert.ok(html.includes(`<h2 id="worked-example-heading">${escapeHtml(evidence.heading)}</h2>`), path + ': explainer heading');
+          assert.ok(html.includes(`<a href="#worked-example">${escapeHtml(evidence.heading)}</a>`), path + ': explainer TOC entry');
+          assert.ok(html.includes(escapeHtml(evidence.summary)), path + ': explainer direct summary');
+          assert.ok(html.includes('href="/assets/css/evidence.css"'), path + ': explainer stylesheet');
+          assert.match(evidence.html, /<figure\b[^>]*class="[^"]*\bevidence-figure\b/, path + ': selectable HTML diagram');
+          assert.match(evidence.html, /<figcaption>[^<]+<\/figcaption>/, path + ': diagram explanation');
+          assert.match(evidence.html, /<details class="evidence-method"><summary>How we checked this<\/summary><p>.+<\/p><\/details>/s, path + ': original method and limitations');
+          assert.ok(html.includes(evidence.html), path + ': complete explainer published as static HTML');
+          for (const [, href] of evidence.html.matchAll(/\bhref="(https:[^"]+)"/g)) {
+            assert.ok(references.some(ref => escapeHtml(ref.url) === href), path + ': inline source represented in source list');
+          }
+          // Catch omitted new content without fixing the metadata to one editorial word total.
+          const sections = [...article.sections, ...(detail.sections || [])];
+          const baselineWords = countWords([detail.answer, ...sections.flatMap(([heading, paragraphs]) => [heading, ...paragraphs]), ...detail.faq.flatMap(q => [q.question, q.answer])].join(' '));
+          const extraWords = countWords([evidence.heading, evidence.summary, evidence.html.replace(/<[^>]*>/g, ' ')].join(' '));
+          assert.ok(extraWords > 150, path + ': original explainer has substantive text');
+          assert.ok(data.wordCount >= baselineWords + Math.floor(extraWords * 0.9), path + ': word count includes original explainer');
+          const byline = html.match(/<div class="article-byline">(.*?)<\/div>/s)[1];
+          assert.ok(byline.includes(`${Math.max(2, Math.ceil(data.wordCount / 220))} min read`), path + ': reading time follows expanded article');
+          const cover = html.match(/<figure class="article-cover">(.*?)<\/figure>/s)[1];
+          const artwork = evidenceCovers[article.slug];
+          for (const [suffix, width] of [['-thumb', 360], ['-small', 720], ['', 1440]]) {
+            const asset = `assets/fantasy/${artwork}${suffix}.webp`;
+            assert.ok(existsSync(new URL(asset, root)), path + ': responsive cover ' + asset);
+            assert.ok(cover.includes(`/${asset} ${width}w`), path + ': responsive cover candidate ' + width);
+          }
+        } else {
+          assert.ok(!html.includes('id="worked-example"'), path + ': no unrelated explainer');
+        }
+      }
+    }
+    for (const [, ref] of html.matchAll(/\b(?:href|src)="\/(?!\/)([^"?#]*)/g)) {
+      assert.ok(existsSync(new URL(ref || 'index.html', root)), path + ': ' + ref);
+      assert.ok(!retired.some(p => ref.startsWith(p)), path + ': retired link ' + ref);
+    }
   }
 }
-for (const game of games) {
-  const raw = read(`hyper-feed/${game.slug}/index.html`);
-  assert.equal((raw.match(/<!-- Zupilo standalone shell:/g) || []).length, 1, `${game.slug}: one shell`);
-  assert.ok(raw.includes('<meta name="robots" content="noindex, follow">'));
-  assert.ok(raw.includes(`<link rel="canonical" href="${origin}/hyper-feed/${game.alternateOf || game.slug}/game.html">`));
-  assert.ok(read(`g/${game.slug}.html`).includes('noindex, follow'));
+assert.equal(documents, urls.length + 1);
+for (const article of articles) {
+  assert.equal([...read('rss.xml').matchAll(new RegExp('<guid>' + origin + '/guides/' + article.slug + '.html</guid>', 'g'))].length, 1);
+  for (const related of ARTICLE_DETAILS[article.slug].related) assert.ok(articles.some(a => a.slug === related));
 }
-assert.ok(read('404.html').includes('<meta name="googlebot" content="noindex, follow">'));
-const config = JSON.parse(read('vercel.json'));
-assert.ok(config.redirects.some(r => r.source === '/g/:slug.html' && r.permanent));
-assert.ok(config.redirects.some(r => r.source === '/index.html' && r.destination === '/'));
-assert.equal(config.redirects.filter(r => r.has?.some(h => h.type === 'host' && h.value === 'zupilo.net')).length, 1);
-assert.ok(config.headers.some(r => r.source === '/hyper-feed/:slug/index.html' && r.headers.some(h => h.key === 'X-Robots-Tag' && h.value.includes('noindex'))));
-console.log(`Passed: ${urls.length} indexable pages, ${games.length} game entries, catalogue data, local references, analytics and SEO routing.`);
+assert.equal(JSON.parse(read('vercel.json')).rewrites, undefined);
+assert.ok(read('index.html').includes(`content="${site.publisher}"`));
+console.log(`Verified ${urls.length} editorial pages, ${articles.length} complete articles, answer placement, ${evidenceSlugs.length} original explainers, expanded reading metadata, source links, RSS, assets and game removal.`);

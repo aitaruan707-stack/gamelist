@@ -1,4 +1,10 @@
 User-agent: *
 Allow: /
+Disallow: /tests/
+Disallow: /build.mjs
+Disallow: /content.articles.mjs
+Disallow: /content.expansion.mjs
+Disallow: /content.evidence.mjs
+Disallow: /site.json
 
 Sitemap: https://www.zupilo.net/sitemap.xml
