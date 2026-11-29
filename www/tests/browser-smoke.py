@@ -357,6 +357,8 @@ with sync_playwright() as pw:
         print(f'Skipping WebKit pass (binary unavailable in current cache): {exc.__class__.__name__}')
     else:
         check_original_explainers(webkit, 'webkit', args.url, errors)
+        check_games(webkit, args.url, errors)
         assert not errors, errors
         webkit.close()
+        print('WebKit pass completed for explainers and all 10 games.')
     print('Passed responsive navigation, searchable guides, article flow, related reading, retired game 404s, carousel controls, three original explainers and all 10 playable games.')
