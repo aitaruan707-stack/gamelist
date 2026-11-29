@@ -1,4 +1,4 @@
-import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys, wait } from './shared.mjs';
+import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys, wait, playTone, starRating } from './shared.mjs';
 
 const SIZE = 6;
 const CRATE = -1;
@@ -104,23 +104,26 @@ function createBoard(levelIdx, crateCount) {
 
 const root = document.getElementById('game-root');
 if (root) {
-  const saved = loadState('crystal-match', { level: 1, cleared: [] });
+  const saved = loadState('crystal-match', { level: 1, cleared: [], stars: {}, highest: 1 });
   let levelNum = Math.min(LEVELS.length, Math.max(1, saved.level || 1));
   let grid = [];
   let movesLeft = 0;
+  let startMoves = 0;
   let progress = {};
   let history = [];
   let selected = null;
   let cursor = [0, 0];
   let hintPair = null;
   let rand = mulberry32(101);
+  let score = 0;
+  let cascadeDepth = 0;
 
   const ui = createGameFrame(root, {
     title: 'Crystal Move Match',
     stats: [
       { id: 'level', label: 'Level', value: `${levelNum} / ${LEVELS.length}` },
       { id: 'moves', label: 'Moves Left', value: '14' },
-      { id: 'cleared', label: 'Cleared', value: String(saved.cleared.length) }
+      { id: 'score', label: 'Score', value: '0' }
     ],
     controls: [
       { id: 'undo', label: 'Undo', onClick: undo },
@@ -144,15 +147,18 @@ if (root) {
     rand = mulberry32(levelNum * 8191 + 7);
     grid = createBoard(levelNum - 1, cfg.crateCount);
     movesLeft = cfg.moves;
+    startMoves = cfg.moves;
     progress = {};
     for (const g of cfg.goals) progress[g.type] = 0;
     history = [];
     selected = null;
     hintPair = null;
+    score = 0;
+    cascadeDepth = 0;
     select.value = String(levelNum);
     ui.hideBanner();
-    saveState('crystal-match', { level: levelNum, cleared: saved.cleared });
-    ui.setStatus(`Level ${levelNum}: reach all crystal targets within ${movesLeft} moves.`);
+    saveState('crystal-match', { level: levelNum, cleared: saved.cleared, stars: saved.stars, highest: saved.highest });
+    ui.setStatus(`Level ${levelNum}: clear every target within ${movesLeft} moves.`);
     render();
   }
 
@@ -212,13 +218,19 @@ if (root) {
 
   async function resolveCascades() {
     let totalCleared = 0;
+    cascadeDepth = 0;
     while (true) {
       const matched = findMatches(grid);
       if (!matched.size) break;
+      cascadeDepth++;
       flashCells = matched;
+      playTone(cascadeDepth > 1 ? 'clear' : 'match');
+      if (cascadeDepth > 1) ui.floatText(`Combo ×${cascadeDepth}`, 'combo');
+      ui.burst(undefined, undefined, '#f0abfc', 8 + cascadeDepth * 2);
       render();
-      await wait(160);
+      await wait(170);
       totalCleared += matched.size;
+      score += matched.size * 10 * cascadeDepth;
       const cratesToBreak = new Set();
       for (const key of matched) {
         const [r, c] = key.split(',').map(Number);
@@ -237,15 +249,17 @@ if (root) {
         const [r, c] = ck.split(',').map(Number);
         grid[r][c] = null;
         if (CRATE in progress) progress[CRATE]++;
+        score += 25;
       }
       flashCells = new Set();
       applyGravity();
       render();
-      await wait(90);
+      await wait(100);
     }
     if (!findValidMove(grid)) {
       reshufflePlayable();
       ui.setStatus('Board reshuffled for free — no legal swaps were left.');
+      playTone('tap');
     }
     return totalCleared;
   }
@@ -260,32 +274,41 @@ if (root) {
     [grid[r1][c1], grid[r2][c2]] = [grid[r2][c2], grid[r1][c1]];
     if (findMatches(grid).size === 0) {
       [grid[r1][c1], grid[r2][c2]] = [grid[r2][c2], grid[r1][c1]];
-      ui.setStatus('Swaps must form a line of 3+ matching crystals. No move spent.');
+      ui.setStatus('Need a match of 3+. No move spent.');
+      playTone('bad');
+      ui.shake(0.5);
       render();
       return false;
     }
     busy = true;
-    history.push(snapshot);
+    history.push({ ...snapshot, score });
     movesLeft--;
     hintPair = null;
+    playTone('tap');
     render();
     const cleared = await resolveCascades();
     if (goalsComplete()) {
       if (!saved.cleared.includes(levelNum)) saved.cleared.push(levelNum);
-      saveState('crystal-match', { level: levelNum, cleared: saved.cleared });
-      ui.setStatus(`Level ${levelNum} complete with ${movesLeft} moves left!`, 'win');
+      const movesUsed = startMoves - movesLeft;
+      const stars = starRating(movesUsed, Math.max(6, Math.floor(startMoves * 0.55)));
+      saved.stars = saved.stars || {};
+      saved.stars[levelNum] = Math.max(saved.stars[levelNum] || 0, stars);
+      saved.highest = Math.max(saved.highest || 1, Math.min(LEVELS.length, levelNum + 1));
+      saveState('crystal-match', { level: levelNum, cleared: saved.cleared, stars: saved.stars, highest: saved.highest });
+      ui.setStatus(`Level ${levelNum} clear · ${movesLeft} moves left · score ${score}`, 'win');
       const buttons = [];
-      if (levelNum < LEVELS.length) buttons.push({ label: `Next: Level ${levelNum + 1}`, onClick: () => startLevel(levelNum + 1) });
+      if (levelNum < LEVELS.length) buttons.push({ label: 'Next level', onClick: () => startLevel(levelNum + 1) });
       buttons.push({ label: 'Replay', onClick: () => startLevel(levelNum) });
-      ui.showBanner(`Targets complete on Level ${levelNum}!`, buttons);
+      ui.celebrateWin(`Targets complete · ${score} pts`, buttons, stars);
     } else if (movesLeft <= 0) {
-      ui.setStatus('Out of moves! Use Undo to adjust your last swap or Restart.');
+      playTone('bad');
+      ui.setStatus('Out of moves — Undo or Restart.');
       ui.showBanner('Out of moves before clearing all targets.', [
         { label: 'Undo last swap', onClick: undo },
         { label: 'Restart level', onClick: () => startLevel(levelNum) }
       ]);
     } else {
-      ui.setStatus(`Cleared ${cleared} crystal(s). ${movesLeft} moves remaining.`);
+      ui.setStatus(`+${cleared} cleared · ${movesLeft} moves left · ${score} pts`);
     }
     busy = false;
     render();
@@ -324,10 +347,12 @@ if (root) {
     grid = snap.grid;
     movesLeft = snap.movesLeft;
     progress = snap.progress;
+    score = snap.score || 0;
     selected = null;
     hintPair = null;
     ui.hideBanner();
     ui.setStatus('Undid last swap.');
+    playTone('tap');
     render();
   }
 
@@ -365,7 +390,7 @@ if (root) {
     const cfg = LEVELS[levelNum - 1];
     ui.setStat('level', `${levelNum} / ${LEVELS.length}`);
     ui.setStat('moves', movesLeft);
-    ui.setStat('cleared', saved.cleared.length);
+    ui.setStat('score', score);
     ui.actions.undo.disabled = history.length === 0;
 
     goalsRow.innerHTML = '';

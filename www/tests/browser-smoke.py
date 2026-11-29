@@ -220,7 +220,7 @@ def check_games(browser, url, errors):
             if width == 1440:
                 if slug == 'color-flask-sort':
                     page.locator('.flask-btn').first.click()
-                    expect(page.locator('.game-status')).to_contain_text('Selected Flask 1')
+                    expect(page.locator('.game-status')).to_contain_text('Holding')
                 elif slug in ('zero-oh-no', 'binary-balance'):
                     page.get_by_role('button', name='Hint', exact=True).click()
                     expect(page.locator('.game-status')).to_contain_text('Hint')

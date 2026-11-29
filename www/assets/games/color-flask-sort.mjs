@@ -1,10 +1,13 @@
-import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys } from './shared.mjs';
+import {
+  loadState, saveState, makeElement, createGameFrame, bindBoardKeys,
+  playTone, starRating, wait
+} from './shared.mjs';
 
 const CAP = 4;
 const LABELS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const COLOR_NAMES = ['Violet', 'Rose', 'Mint', 'Amber', 'Cobalt', 'Cocoa'];
+const LAYER_COLORS = ['#7c3aed', '#e11d72', '#0d9488', '#d97706', '#2563eb', '#92400e'];
 
-// 24 deterministic levels: each has `colors` filled layers balanced across flasks + 2 empty flasks.
 function mulberry32(seed) {
   let a = seed >>> 0;
   return () => {
@@ -28,13 +31,15 @@ function canPour(from, to) {
 function applyPour(flasks, src, dst) {
   const next = flasks.map(f => f.slice());
   const color = next[src][next[src].length - 1];
+  let poured = 0;
   while (next[src].length && next[src][next[src].length - 1] === color && next[dst].length < CAP) {
     next[dst].push(next[src].pop());
+    poured++;
   }
-  return next;
+  return { flasks: next, poured, color };
 }
 
-function solveHint(startFlasks, maxStates = 4000) {
+function solveHint(startFlasks, maxStates = 8000) {
   if (isSolved(startFlasks)) return null;
   const encode = (fs) => fs.map(f => f.join(',')).sort().join('|');
   const queue = [{ state: startFlasks, firstMove: null }];
@@ -46,9 +51,8 @@ function solveHint(startFlasks, maxStates = 4000) {
       if (!state[i].length) continue;
       for (let j = 0; j < state.length; j++) {
         if (i === j || !canPour(state[i], state[j])) continue;
-        // Avoid pointless pouring of a monochrome flask into an empty flask
         if (state[j].length === 0 && state[i].every(c => c === state[i][0])) continue;
-        const next = applyPour(state, i, j);
+        const { flasks: next } = applyPour(state, i, j);
         const move = firstMove || [i, j];
         if (isSolved(next)) return move;
         const key = encode(next);
@@ -62,15 +66,25 @@ function solveHint(startFlasks, maxStates = 4000) {
   return null;
 }
 
-function buildLevel(levelNumber) {
-  const colors = levelNumber <= 3 ? 3 : levelNumber <= 8 ? 4 : levelNumber <= 16 ? 5 : 6;
+/** Hand-authored opening campaign — teaches space, then ramps pressure. */
+const CRAFTED = [
+  { par: 4, flasks: [[0, 0, 1, 1], [1, 1, 0, 0], [], []] },
+  { par: 6, flasks: [[0, 1, 0, 1], [1, 0, 1, 0], [], []] },
+  { par: 8, flasks: [[0, 1, 2, 0], [1, 2, 0, 1], [2, 0, 1, 2], [], []] },
+  { par: 10, flasks: [[0, 1, 2, 1], [2, 0, 1, 0], [1, 2, 0, 2], [], []] },
+  { par: 12, flasks: [[0, 1, 2, 3], [1, 2, 3, 0], [2, 3, 0, 1], [3, 0, 1, 2], [], []] },
+  { par: 14, flasks: [[0, 0, 1, 2], [1, 2, 3, 3], [2, 3, 0, 1], [3, 1, 2, 0], [], []] },
+  { par: 15, flasks: [[0, 1, 1, 2], [2, 3, 0, 0], [1, 2, 3, 3], [3, 0, 2, 1], [], []] },
+  { par: 16, flasks: [[0, 1, 2, 3], [3, 2, 1, 0], [0, 3, 1, 2], [2, 0, 3, 1], [], []] }
+];
+
+function scrambleLevel(levelNumber) {
+  const colors = levelNumber <= 12 ? 4 : levelNumber <= 18 ? 5 : 6;
   const empties = 2;
   for (let attempt = 0; attempt < 80; attempt++) {
     const rand = mulberry32(levelNumber * 7919 + attempt * 131 + 17);
     const pool = [];
-    for (let c = 0; c < colors; c++) {
-      for (let k = 0; k < CAP; k++) pool.push(c);
-    }
+    for (let c = 0; c < colors; c++) for (let k = 0; k < CAP; k++) pool.push(c);
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -79,32 +93,41 @@ function buildLevel(levelNumber) {
     for (let c = 0; c < colors; c++) flasks.push(pool.slice(c * CAP, (c + 1) * CAP));
     for (let e = 0; e < empties; e++) flasks.push([]);
     const hasCompleted = flasks.some(f => f.length === CAP && f.every(c => c === f[0]));
-    if (!hasCompleted && solveHint(flasks, 8000)) return flasks;
+    if (!hasCompleted && solveHint(flasks, 8000)) {
+      return { flasks, par: 10 + colors * 3 + Math.floor(levelNumber / 2) };
+    }
   }
-  // Hand-crafted solvable warm-up shaped by color count (never ships an unverified scramble).
-  if (colors === 3) return [[0, 1, 2, 0], [1, 2, 0, 1], [2, 0, 1, 2], [], []];
-  if (colors === 4) return [[0, 1, 2, 3], [1, 2, 3, 0], [2, 3, 0, 1], [3, 0, 1, 2], [], []];
-  if (colors === 5) return [[0, 1, 2, 3], [1, 2, 3, 4], [2, 3, 4, 0], [3, 4, 0, 1], [4, 0, 1, 2], [], []];
-  return [[0, 1, 2, 3], [1, 2, 3, 4], [2, 3, 4, 5], [3, 4, 5, 0], [4, 5, 0, 1], [5, 0, 1, 2], [], []];
+  return { flasks: [[0, 1, 2, 3], [1, 2, 3, 0], [2, 3, 0, 1], [3, 0, 1, 2], [], []], par: 18 };
+}
+
+function buildLevel(levelNumber) {
+  if (levelNumber <= CRAFTED.length) {
+    const c = CRAFTED[levelNumber - 1];
+    return { flasks: c.flasks.map(f => f.slice()), par: c.par };
+  }
+  return scrambleLevel(levelNumber);
 }
 
 const TOTAL_LEVELS = 24;
 const root = document.getElementById('game-root');
 if (root) {
-  const saved = loadState('color-flask-sort', { level: 1, highest: 1, completed: [] });
+  const saved = loadState('color-flask-sort', { level: 1, highest: 1, completed: [], stars: {} });
   let level = Math.min(TOTAL_LEVELS, Math.max(1, saved.level || 1));
-  let flasks = buildLevel(level);
+  let pack = buildLevel(level);
+  let flasks = pack.flasks;
+  let par = pack.par;
   let history = [];
   let selected = -1;
   let hintPair = null;
   let moves = 0;
+  let busy = false;
 
   const ui = createGameFrame(root, {
     title: 'Color Flask Sort',
     stats: [
       { id: 'level', label: 'Level', value: `${level} / ${TOTAL_LEVELS}` },
       { id: 'moves', label: 'Moves', value: '0' },
-      { id: 'cleared', label: 'Cleared', value: `${saved.completed.length}` }
+      { id: 'stars', label: 'Stars', value: '0' }
     ],
     controls: [
       { id: 'undo', label: 'Undo', onClick: undo },
@@ -115,106 +138,158 @@ if (root) {
 
   const levelSelect = makeElement('select', { class: 'game-select', 'aria-label': 'Select level' });
   for (let i = 1; i <= TOTAL_LEVELS; i++) {
-    levelSelect.append(makeElement('option', { value: String(i), text: `Level ${i}` }));
+    const locked = i > (saved.highest || 1);
+    levelSelect.append(makeElement('option', {
+      value: String(i),
+      text: locked ? `Level ${i} 🔒` : `Level ${i}${saved.stars?.[i] ? ` · ${'★'.repeat(saved.stars[i])}` : ''}`,
+      disabled: locked || undefined
+    }));
   }
   levelSelect.value = String(level);
   levelSelect.addEventListener('change', () => startLevel(Number(levelSelect.value)));
   ui.footerControls.append(levelSelect);
 
+  function totalStars() {
+    return Object.values(saved.stars || {}).reduce((a, b) => a + (b || 0), 0);
+  }
+
   function persist() {
     saveState('color-flask-sort', {
       level,
       highest: Math.max(saved.highest || 1, level),
-      completed: saved.completed
+      completed: saved.completed,
+      stars: saved.stars
+    });
+  }
+
+  function refreshLevelOptions() {
+    [...levelSelect.options].forEach((opt, i) => {
+      const n = i + 1;
+      const locked = n > (saved.highest || 1);
+      opt.disabled = locked;
+      opt.textContent = locked
+        ? `Level ${n} 🔒`
+        : `Level ${n}${saved.stars?.[n] ? ` · ${'★'.repeat(saved.stars[n])}` : ''}`;
     });
   }
 
   function startLevel(num) {
+    if (busy) return;
     level = num;
-    flasks = buildLevel(level);
+    pack = buildLevel(level);
+    flasks = pack.flasks;
+    par = pack.par;
     history = [];
     selected = -1;
     hintPair = null;
     moves = 0;
     levelSelect.value = String(level);
     ui.hideBanner();
-    ui.setStatus(`Level ${level} ready. Pick a flask to pour its top layer.`);
+    ui.setStatus(`Level ${level} · Aim for ≤ ${par} moves for ★★★`);
     persist();
     render();
   }
 
   function undo() {
-    if (!history.length) return;
+    if (busy || !history.length) return;
     flasks = history.pop();
     moves = Math.max(0, moves - 1);
     selected = -1;
     hintPair = null;
     ui.hideBanner();
     ui.setStatus('Rewound last pour.');
+    playTone('tap');
     render();
   }
 
   function showHint() {
-    const move = solveHint(flasks, 6000);
+    if (busy) return;
+    const move = solveHint(flasks, 8000);
     if (!move) {
-      ui.setStatus('No quick hint found from this state—try Undo or Restart.');
+      ui.setStatus('No quick hint from here — try Undo.');
+      playTone('bad');
       return;
     }
     hintPair = move;
     selected = move[0];
-    ui.setStatus(`Hint: pour from Flask ${move[0] + 1} into Flask ${move[1] + 1}.`);
+    ui.setStatus(`Hint: pour Flask ${move[0] + 1} → Flask ${move[1] + 1}`);
+    playTone('tap');
     render();
   }
 
-  function clickFlask(index) {
-    if (isSolved(flasks)) return;
+  async function clickFlask(index) {
+    if (busy || isSolved(flasks)) return;
     hintPair = null;
     if (selected === -1) {
       if (!flasks[index].length) {
-        ui.setStatus(`Flask ${index + 1} is empty. Pick a flask that holds color layers first.`);
+        ui.setStatus(`Flask ${index + 1} is empty.`);
+        playTone('bad');
+        ui.shake(0.6);
         return;
       }
       selected = index;
+      playTone('tap');
       const topColor = flasks[index][flasks[index].length - 1];
-      ui.setStatus(`Selected Flask ${index + 1} (${COLOR_NAMES[topColor]}). Pick a target flask.`);
+      ui.setStatus(`Holding ${COLOR_NAMES[topColor]} — tap a matching or empty flask.`);
       render();
       return;
     }
     if (selected === index) {
       selected = -1;
       ui.setStatus('Selection cleared.');
+      playTone('tap');
       render();
       return;
     }
     if (!canPour(flasks[selected], flasks[index])) {
-      if (flasks[index].length && !isSolved([flasks[index]])) {
+      if (flasks[index].length && !(flasks[index].length === CAP && flasks[index].every(c => c === flasks[index][0]))) {
         selected = index;
-        ui.setStatus(`Switched selection to Flask ${index + 1}.`);
+        playTone('tap');
+        ui.setStatus(`Switched to Flask ${index + 1}.`);
       } else {
-        ui.setStatus(`Cannot pour Flask ${selected + 1} into Flask ${index + 1}. Colors must match or target must be empty.`);
+        playTone('bad');
+        ui.shake(0.7);
+        ui.setStatus('Colors must match, or the target must be empty.');
         selected = -1;
       }
       render();
       return;
     }
+
+    busy = true;
     history.push(flasks.map(f => f.slice()));
     const from = selected;
-    flasks = applyPour(flasks, selected, index);
+    const result = applyPour(flasks, selected, index);
+    flasks = result.flasks;
     moves++;
     selected = -1;
+    playTone('pour');
+    ui.floatText(result.poured > 1 ? `×${result.poured}` : 'Pour', 'good');
+    render({ poured: [from, index], color: result.color });
+
+    const completedNow = flasks.filter(f => f.length === CAP && f.every(c => c === f[0])).length;
+    if (completedNow) ui.burst(undefined, undefined, LAYER_COLORS[result.color], 10);
+
+    await wait(180);
+
     if (isSolved(flasks)) {
       if (!saved.completed.includes(level)) saved.completed.push(level);
-      saved.highest = Math.max(saved.highest || 1, level + 1);
+      const stars = starRating(moves, par);
+      saved.stars = saved.stars || {};
+      saved.stars[level] = Math.max(saved.stars[level] || 0, stars);
+      saved.highest = Math.max(saved.highest || 1, Math.min(TOTAL_LEVELS, level + 1));
       persist();
-      ui.setStatus(`Level ${level} complete in ${moves} moves!`, 'win');
+      refreshLevelOptions();
       const buttons = [];
-      if (level < TOTAL_LEVELS) buttons.push({ label: `Next: Level ${level + 1}`, onClick: () => startLevel(level + 1) });
+      if (level < TOTAL_LEVELS) buttons.push({ label: `Next level`, onClick: () => startLevel(level + 1) });
       buttons.push({ label: 'Replay', onClick: () => startLevel(level) });
-      ui.showBanner(`Solved Level ${level} in ${moves} moves!`, buttons);
+      ui.setStatus(`Cleared in ${moves} moves (par ${par}).`, 'win');
+      ui.celebrateWin(`Level ${level} clear · ${moves} moves`, buttons, stars);
     } else {
-      ui.setStatus(`Poured Flask ${from + 1} → Flask ${index + 1}.`);
+      ui.setStatus(`Move ${moves} · Par ${par} for three stars`);
     }
-    render({ poured: [from, index] });
+    busy = false;
+    render();
   }
 
   bindBoardKeys(ui.board, (event) => {
@@ -228,8 +303,8 @@ if (root) {
 
   function render(opts = {}) {
     ui.setStat('level', `${level} / ${TOTAL_LEVELS}`);
-    ui.setStat('moves', moves);
-    ui.setStat('cleared', saved.completed.length);
+    ui.setStat('moves', `${moves}${par ? ` / ${par}` : ''}`);
+    ui.setStat('stars', totalStars());
     ui.actions.undo.disabled = history.length === 0;
     ui.board.innerHTML = '';
 
@@ -253,7 +328,8 @@ if (root) {
         if (slot < flask.length) {
           layers.push(makeElement('span', {
             class: `flask-layer c-${flask[slot]}`,
-            text: LABELS[flask[slot]]
+            text: LABELS[flask[slot]],
+            style: `background:${LAYER_COLORS[flask[slot]]}`
           }));
         } else {
           layers.push(makeElement('span', { class: 'flask-layer flask-slot', 'aria-hidden': 'true' }));
@@ -273,5 +349,7 @@ if (root) {
     ui.board.append(grid);
   }
 
+  refreshLevelOptions();
   render();
+  ui.setStatus(`Level ${level} · Aim for ≤ ${par} moves for ★★★`);
 }

@@ -1,4 +1,4 @@
-import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys } from './shared.mjs';
+import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys, playTone } from './shared.mjs';
 
 function makeSolved(n) {
   return Array.from({ length: n * n }, (_, i) => (i + 1) % (n * n));
@@ -128,8 +128,9 @@ if (root) {
       saved.best[key] = saved.best[key] ? Math.min(saved.best[key], moves) : moves;
       saveState('slide-fifteen', { size, best: saved.best });
       ui.setStatus(`Solved ${size}×${size} frame in ${moves} moves!`);
-      ui.showBanner(`Solved in ${moves} moves!`, [{ label: 'Shuffle another', onClick: () => start(size) }]);
+      ui.celebrateWin(`Solved in ${moves} moves!`, [{ label: 'Shuffle another', onClick: () => start(size) }], moves <= size * size ? 3 : 2);
     } else {
+      playTone('tap');
       ui.setStatus(`Slid tile(s). Total moves: ${moves}.`);
     }
     render();

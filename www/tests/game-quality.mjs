@@ -120,6 +120,28 @@ function mulberry32(seed) {
   const source = read('../assets/games/shared.mjs');
   assert.match(source, /prefersReducedMotion/, 'shared respects reduced motion');
   assert.match(source, /setStatus\(text, tone/, 'shared status tones');
+  assert.match(source, /function playTone/, 'shared Web Audio tones');
+  assert.match(source, /celebrateWin\(message/, 'shared win celebration');
+  assert.match(source, /function burst/, 'shared particle burst');
+  assert.match(source, /game-stars/, 'shared star rating UI');
 }
 
-console.log('Game quality checks passed: flask solvability, untangle planar safety, crystal/block/2048 feel upgrades.');
+// --- Every engine wires juice ---
+{
+  const engines = [
+    'color-flask-sort.mjs', 'crystal-match.mjs', 'block-drop.mjs', 'merge-2048.mjs',
+    'untangle-lines.mjs', 'slide-fifteen.mjs', 'flood-color.mjs',
+    'garden-nonogram.mjs', 'binary-balance.mjs', 'zero-oh-no.mjs'
+  ];
+  for (const file of engines) {
+    const source = read(`../assets/games/${file}`);
+    assert.match(source, /playTone/, `${file} plays interaction tones`);
+    assert.match(source, /celebrateWin|showBanner/, `${file} surfaces win/lose feedback`);
+  }
+  const css = read('../assets/css/games.css');
+  assert.match(css, /game-particle/, 'games.css has particle FX');
+  assert.match(css, /board-shake/, 'games.css has board shake');
+  assert.match(css, /star-pop/, 'games.css has star pop');
+}
+
+console.log('Game quality checks passed: flask solvability, untangle planar safety, crystal/block/2048 feel upgrades, shared juice on all 10 engines.');

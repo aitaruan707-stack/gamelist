@@ -1,4 +1,4 @@
-import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys, shuffleInPlace } from './shared.mjs';
+import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys, shuffleInPlace, playTone } from './shared.mjs';
 
 const COLS = 10;
 const ROWS = 20;
@@ -93,6 +93,8 @@ if (root) {
     canHold = true;
     if (collides(current.cells, current.x, current.y)) {
       gameOver = true;
+      playTone('bad');
+      ui.shake(1);
       ui.setStatus(`Well full! Final score: ${score}.`);
       ui.showBanner(`Game over · Score ${score}`, [{ label: 'Play again', onClick: start }]);
     }
@@ -137,6 +139,9 @@ if (root) {
       lines += cleared;
       score += [0, 100, 300, 500, 800][cleared] * level;
       level = Math.floor(lines / 10) + 1;
+      playTone(cleared >= 3 ? 'win' : 'clear');
+      ui.floatText(cleared === 4 ? 'QUAD!' : cleared === 3 ? 'Triple!' : `+${cleared}`, cleared >= 3 ? 'win' : 'combo');
+      ui.burst(undefined, undefined, '#fde68a', 10 + cleared * 4);
       ui.setStatus(cleared === 4 ? 'Quad clear!' : `Cleared ${cleared} line${cleared > 1 ? 's' : ''}.`);
     }
     if (score > (saved.best || 0) || lines > (saved.maxLines || 0)) {
@@ -182,6 +187,7 @@ if (root) {
   function hardDrop() {
     if (paused || gameOver || !current || clearingRows) return;
     while (move(0, 1)) score += 2;
+    playTone('drop');
     lock();
   }
 

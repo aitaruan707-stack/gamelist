@@ -1,4 +1,4 @@
-import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys } from './shared.mjs';
+import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys, playTone } from './shared.mjs';
 
 const PALETTE = [
   { name: 'Violet', color: '#7444d6' },
@@ -135,14 +135,17 @@ if (root) {
       saved.best[key] = saved.best[key] ? Math.min(saved.best[key], moves) : moves;
       saveState('flood-color', { size, solved: saved.solved, best: saved.best });
       ui.setStatus(`Flooded 100% in ${moves} moves!`);
-      ui.showBanner(`Garden flooded in ${moves}/${maxMoves} moves!`, [{ label: 'New board', onClick: () => start(size) }]);
+      ui.celebrateWin(`Garden flooded in ${moves}/${maxMoves} moves!`, [{ label: 'New board', onClick: () => start(size) }], moves <= Math.ceil(maxMoves * 0.7) ? 3 : 2);
     } else if (moves >= maxMoves) {
+      playTone('bad');
+      ui.shake(1.2);
       ui.setStatus('Move cap reached! Undo a turn or try a fresh board.');
       ui.showBanner('Reached move limit before 100% flood.', [
         { label: 'Undo', onClick: undo },
         { label: 'New board', onClick: () => start(size) }
       ]);
     } else {
+      playTone(regionSize > size * size * 0.45 ? 'match' : 'pour');
       ui.setStatus(`Flooded with ${PALETTE[color].name} (${Math.round((regionSize / total) * 100)}%).`);
     }
     render();

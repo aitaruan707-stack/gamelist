@@ -1,4 +1,4 @@
-import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys } from './shared.mjs';
+import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys, playTone } from './shared.mjs';
 
 const W = 560;
 const H = 400;
@@ -172,6 +172,7 @@ if (root) {
       selectedNode = best;
       canvas.setPointerCapture(event.pointerId);
       ui.board.focus();
+      playTone('tap');
       draw();
     }
   });
@@ -187,6 +188,8 @@ if (root) {
   function finishDrag() {
     if (dragging === -1) return;
     dragging = -1;
+    const { count } = findCrossings(graph.nodes, graph.edges);
+    playTone(count === 0 ? 'match' : 'drop');
     checkWin();
     draw();
   }
@@ -202,7 +205,7 @@ if (root) {
       const buttons = [];
       if (level < TOTAL_LEVELS) buttons.push({ label: `Next: Level ${level + 1}`, onClick: () => startLevel(level + 1) });
       buttons.push({ label: 'Replay', onClick: () => startLevel(level) });
-      ui.showBanner(`Level ${level} untangled!`, buttons);
+      ui.celebrateWin(`Level ${level} untangled!`, buttons, 3);
     } else if (!silent) {
       ui.setStatus(`${count} edge crossing${count === 1 ? '' : 's'} remaining.`);
     }

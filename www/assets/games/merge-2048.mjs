@@ -1,4 +1,4 @@
-import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys } from './shared.mjs';
+import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys, playTone } from './shared.mjs';
 
 const N = 4;
 
@@ -128,22 +128,32 @@ if (root) {
     persist();
 
     const maxTile = Math.max(...board.flat());
+    if (gained) {
+      playTone(gained >= 64 ? 'clear' : 'match');
+      ui.floatText(`+${gained}`, gained >= 128 ? 'win' : 'good');
+      ui.burst(undefined, undefined, '#fbbf24', Math.min(18, 8 + Math.log2(gained)));
+    } else {
+      playTone('tap');
+    }
+
     if (maxTile >= 2048 && !wonShown) {
       wonShown = true;
       persist();
       ui.setStatus('2048 lantern reached — keep going if you like.', 'win');
-      ui.showBanner('You built the 2048 Lantern tile!', [
+      ui.celebrateWin('You built the 2048 Lantern tile!', [
         { label: 'Keep playing', onClick: () => ui.hideBanner() },
         { label: 'New game', onClick: start }
-      ]);
+      ], 3);
     } else if (!canMove(board)) {
+      playTone('bad');
+      ui.shake(1);
       ui.setStatus(`No moves left. Final score: ${score}.`);
       ui.showBanner(`Game over · Score ${score}`, [
         { label: 'Undo', onClick: undo },
         { label: 'New game', onClick: start }
       ]);
     } else {
-      ui.setStatus(gained ? `Merged +${gained} points.` : `Slid ${dir}.`);
+      ui.setStatus(gained ? `Merged +${gained} · score ${score}` : `Slid ${dir}.`);
     }
     render();
   }

@@ -1,4 +1,4 @@
-import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys } from './shared.mjs';
+import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys, playTone } from './shared.mjs';
 
 const PUZZLES = [
   { name: 'Lantern', grid: ['..#..', '.###.', '.#.#.', '.###.', '..#..'] },
@@ -110,8 +110,9 @@ if (root) {
       const buttons = [];
       if (index + 1 < PUZZLES.length) buttons.push({ label: `Next: ${PUZZLES[index + 1].name}`, onClick: () => startPuzzle(index + 1) });
       buttons.push({ label: 'Replay', onClick: () => startPuzzle(index) });
-      ui.showBanner(`Picture revealed: ${PUZZLES[index].name}!`, buttons);
+      ui.celebrateWin(`Picture revealed: ${PUZZLES[index].name}!`, buttons, 3);
     } else {
+      playTone(target === 1 ? 'tap' : 'drop');
       ui.setStatus(`Row ${r + 1}, Column ${c + 1} updated.`);
     }
     render();
@@ -136,7 +137,7 @@ if (root) {
           if (isSolved()) {
             if (!saved.solved.includes(index)) saved.solved.push(index);
             saveState('garden-nonogram', { index, solved: saved.solved });
-            ui.showBanner(`Picture revealed: ${PUZZLES[index].name}!`, index + 1 < PUZZLES.length ? [{ label: `Next: ${PUZZLES[index + 1].name}`, onClick: () => startPuzzle(index + 1) }] : []);
+            ui.celebrateWin(`Picture revealed: ${PUZZLES[index].name}!`, index + 1 < PUZZLES.length ? [{ label: `Next: ${PUZZLES[index + 1].name}`, onClick: () => startPuzzle(index + 1) }] : [], 3);
           }
           render();
           return;

@@ -1,4 +1,4 @@
-import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys } from './shared.mjs';
+import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys, playTone } from './shared.mjs';
 
 const EMPTY = -1;
 const LAV = 0;
@@ -204,8 +204,9 @@ if (root) {
       saved.solved = (saved.solved || 0) + 1;
       saveState('binary-balance', { size, solved: saved.solved });
       ui.setStatus('Balanced! All rows and columns follow every rule.');
-      ui.showBanner(`Solved ${size}×${size} Binary Balance!`, [{ label: 'Play another', onClick: () => start(size) }]);
+      ui.celebrateWin(`Solved ${size}×${size} Binary Balance!`, [{ label: 'Play another', onClick: () => start(size) }], 3);
     } else {
+      playTone(nextVal === EMPTY ? 'drop' : 'tap');
       ui.setStatus(`Row ${r + 1}, Column ${c + 1} set to ${nextVal === LAV ? 'lavender moon' : nextVal === GOLD ? 'gold sun' : 'empty'}.`);
     }
     render();
@@ -228,6 +229,8 @@ if (root) {
         if (board[r][c] !== EMPTY && board[r][c] !== data.solution[r][c]) errorCells.add(`${r},${c}`);
       }
     }
+    playTone(errorCells.size ? 'bad' : 'match');
+    if (errorCells.size) ui.shake(0.9);
     ui.setStatus(errorCells.size ? `Found ${errorCells.size} tile(s) that clash with the unique solution.` : 'All placed tiles look consistent so far.');
     render();
   }
@@ -257,7 +260,7 @@ if (root) {
     if (isSolvedBoard()) {
       saved.solved = (saved.solved || 0) + 1;
       saveState('binary-balance', { size, solved: saved.solved });
-      ui.showBanner(`Solved ${size}×${size} Binary Balance!`, [{ label: 'Play another', onClick: () => start(size) }]);
+      ui.celebrateWin(`Solved ${size}×${size} Binary Balance!`, [{ label: 'Play another', onClick: () => start(size) }], 3);
     }
     render();
   }

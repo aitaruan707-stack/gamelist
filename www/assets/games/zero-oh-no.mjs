@@ -1,4 +1,4 @@
-import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys } from './shared.mjs';
+import { loadState, saveState, makeElement, createGameFrame, bindBoardKeys, playTone } from './shared.mjs';
 
 const EMPTY = 0;
 const BLUE = 1;
@@ -239,10 +239,11 @@ if (root) {
       saved.solved = (saved.solved || 0) + 1;
       saveState('zero-oh-no', { size, solved: saved.solved });
       ui.setStatus('Every sightline matches! Puzzle solved.');
-      ui.showBanner(`Solved ${size}×${size} Line Sight!`, [
+      ui.celebrateWin(`Solved ${size}×${size} Line Sight!`, [
         { label: 'Play another', onClick: () => resetPuzzle(size) }
-      ]);
+      ], 3);
     } else {
+      playTone(board[r][c] === EMPTY ? 'drop' : 'tap');
       const label = board[r][c] === BLUE ? 'blue dot' : board[r][c] === RED ? 'red wall' : 'empty';
       ui.setStatus(`Row ${r + 1}, Column ${c + 1} set to ${label}.`);
     }
@@ -270,6 +271,8 @@ if (root) {
         }
       }
     }
+    playTone(errorCells.size ? 'bad' : 'match');
+    if (errorCells.size) ui.shake(0.9);
     ui.setStatus(errorCells.size ? `Highlighted ${errorCells.size} clue(s) with sightline conflicts.` : 'No sightline conflicts found so far.');
     render();
   }
@@ -285,7 +288,7 @@ if (root) {
           if (isComplete()) {
             saved.solved = (saved.solved || 0) + 1;
             saveState('zero-oh-no', { size, solved: saved.solved });
-            ui.showBanner(`Solved ${size}×${size} Line Sight!`, [{ label: 'Play another', onClick: () => resetPuzzle(size) }]);
+            ui.celebrateWin(`Solved ${size}×${size} Line Sight!`, [{ label: 'Play another', onClick: () => resetPuzzle(size) }], 3);
           }
           render();
           return;

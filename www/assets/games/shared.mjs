@@ -1,4 +1,4 @@
-/* Shared helpers for self-hosted Zupilo puzzle games: safe localStorage, accessible focus, and controls. */
+/* Shared Zupilo game runtime: storage, frame, juice (SFX / particles / float text). */
 
 export function loadState(key, fallback) {
   try {
@@ -12,9 +12,7 @@ export function loadState(key, fallback) {
 export function saveState(key, data) {
   try {
     localStorage.setItem(`zupilo:${key}:v1`, JSON.stringify(data));
-  } catch {
-    /* Private browsing or storage quota full — keep game playable in memory. */
-  }
+  } catch { /* private mode / quota */ }
 }
 
 export function prefersReducedMotion() {
@@ -40,6 +38,7 @@ export function makeElement(tag, attrs = {}, children = []) {
     if (v === undefined || v === null || v === false) continue;
     if (k === 'class') node.className = v;
     else if (k === 'text') node.textContent = v;
+    else if (k === 'html') node.innerHTML = v;
     else if (k === 'dataset') Object.assign(node.dataset, v);
     else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2).toLowerCase(), v);
     else node.setAttribute(k, v === true ? '' : String(v));
@@ -50,9 +49,69 @@ export function makeElement(tag, attrs = {}, children = []) {
   return node;
 }
 
+/* ---------- Soft procedural audio (no asset files) ---------- */
+const audioPrefs = loadState('audio', { muted: false });
+let audioCtx = null;
+
+function ensureAudio() {
+  if (audioPrefs.muted) return null;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx) audioCtx = new Ctx();
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+
+export function isMuted() {
+  return !!audioPrefs.muted;
+}
+
+export function setMuted(muted) {
+  audioPrefs.muted = !!muted;
+  saveState('audio', audioPrefs);
+}
+
+/** Soft UI tones — tap / pour / match / win / bad / drop */
+export function playTone(kind = 'tap') {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const profiles = {
+    tap: { type: 'triangle', f0: 520, f1: 440, dur: 0.06, g: 0.035 },
+    pour: { type: 'sine', f0: 360, f1: 520, dur: 0.12, g: 0.04 },
+    match: { type: 'triangle', f0: 660, f1: 880, dur: 0.1, g: 0.045 },
+    clear: { type: 'square', f0: 240, f1: 480, dur: 0.14, g: 0.03 },
+    drop: { type: 'sine', f0: 180, f1: 90, dur: 0.08, g: 0.04 },
+    bad: { type: 'sawtooth', f0: 180, f1: 120, dur: 0.09, g: 0.025 },
+    win: { type: 'triangle', f0: 523, f1: 784, dur: 0.28, g: 0.05 },
+    star: { type: 'sine', f0: 880, f1: 1320, dur: 0.16, g: 0.04 }
+  };
+  const p = profiles[kind] || profiles.tap;
+  osc.type = p.type;
+  osc.frequency.setValueAtTime(p.f0, now);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(40, p.f1), now + p.dur);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(p.g, now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + p.dur);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + p.dur + 0.02);
+}
+
+export function starRating(moves, parMoves) {
+  if (!parMoves || moves <= parMoves) return 3;
+  if (moves <= parMoves * 1.35) return 2;
+  return 1;
+}
+
 export function createGameFrame(root, { title, controls = [], stats = [] }) {
   root.innerHTML = '';
   root.classList.add('game-root-live');
+
+  const stageChrome = makeElement('div', { class: 'game-chrome' });
   const hud = makeElement('div', { class: 'game-hud' });
   const statEls = {};
   for (const stat of stats) {
@@ -73,11 +132,31 @@ export function createGameFrame(root, { title, controls = [], stats = [] }) {
       text: control.label,
       'aria-label': control.ariaLabel || control.label
     });
-    if (control.onClick) btn.addEventListener('click', control.onClick);
+    if (control.onClick) btn.addEventListener('click', () => {
+      playTone('tap');
+      control.onClick();
+    });
     actionEls[control.id] = btn;
     actions.append(btn);
   }
 
+  const muteBtn = makeElement('button', {
+    type: 'button',
+    class: 'game-btn game-btn-mute',
+    text: audioPrefs.muted ? 'Sound off' : 'Sound on',
+    'aria-pressed': String(audioPrefs.muted),
+    'aria-label': 'Toggle game sound'
+  });
+  muteBtn.addEventListener('click', () => {
+    setMuted(!audioPrefs.muted);
+    muteBtn.textContent = audioPrefs.muted ? 'Sound off' : 'Sound on';
+    muteBtn.setAttribute('aria-pressed', String(audioPrefs.muted));
+    if (!audioPrefs.muted) playTone('tap');
+  });
+  actions.append(muteBtn);
+
+  const boardShell = makeElement('div', { class: 'game-board-shell' });
+  const fxLayer = makeElement('div', { class: 'game-fx', 'aria-hidden': 'true' });
   const board = makeElement('div', {
     class: 'game-board-surface',
     tabindex: '0',
@@ -85,6 +164,7 @@ export function createGameFrame(root, { title, controls = [], stats = [] }) {
     'aria-label': `${title} game board`,
     dataset: { gameBoard: 'true' }
   });
+  boardShell.append(board, fxLayer);
 
   const status = makeElement('p', {
     class: 'game-status',
@@ -96,7 +176,49 @@ export function createGameFrame(root, { title, controls = [], stats = [] }) {
   const banner = makeElement('div', { class: 'game-banner', hidden: true });
   const footerControls = makeElement('div', { class: 'game-subcontrols' });
 
-  root.append(hud, actions, banner, board, footerControls, status);
+  stageChrome.append(hud, actions, banner, boardShell, footerControls, status);
+  root.append(stageChrome);
+
+  function burst(x, y, color = '#c4b5fd', count = 14) {
+    if (prefersReducedMotion()) return;
+    const rect = boardShell.getBoundingClientRect();
+    const originX = x ?? rect.width / 2;
+    const originY = y ?? rect.height / 2;
+    for (let i = 0; i < count; i++) {
+      const p = makeElement('span', { class: 'game-particle' });
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const dist = 36 + Math.random() * 54;
+      p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+      p.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+      p.style.left = `${originX}px`;
+      p.style.top = `${originY}px`;
+      p.style.background = color;
+      fxLayer.append(p);
+      setTimeout(() => p.remove(), 650);
+    }
+  }
+
+  function floatText(text, tone = 'good') {
+    if (prefersReducedMotion()) return;
+    const el = makeElement('div', { class: `game-float game-float-${tone}`, text });
+    fxLayer.append(el);
+    setTimeout(() => el.remove(), 900);
+  }
+
+  function shake(strength = 1) {
+    if (prefersReducedMotion()) return;
+    boardShell.classList.remove('is-shake');
+    boardShell.style.setProperty('--shake', String(strength));
+    void boardShell.offsetWidth;
+    boardShell.classList.add('is-shake');
+    setTimeout(() => boardShell.classList.remove('is-shake'), 320);
+  }
+
+  function pulseBoard() {
+    board.classList.remove('is-win-pulse');
+    void board.offsetWidth;
+    board.classList.add('is-win-pulse');
+  }
 
   return {
     hud,
@@ -104,8 +226,11 @@ export function createGameFrame(root, { title, controls = [], stats = [] }) {
     actions: actionEls,
     banner,
     board,
+    boardShell,
+    fxLayer,
     footerControls,
     status,
+    muteBtn,
     setStat(id, value) {
       if (!statEls[id]) return;
       const next = String(value);
@@ -123,25 +248,50 @@ export function createGameFrame(root, { title, controls = [], stats = [] }) {
       void status.offsetWidth;
       status.classList.add('is-flash');
     },
-    showBanner(htmlOrText, buttons = []) {
+    showBanner(htmlOrText, buttons = [], { stars = 0, celebrate = false } = {}) {
+      const isWin = celebrate || stars > 0;
       banner.innerHTML = '';
-      banner.classList.add('is-celebrate');
+      banner.classList.toggle('is-celebrate', isWin);
+      if (stars > 0) {
+        const row = makeElement('div', { class: 'game-stars', 'aria-label': `${stars} of 3 stars` });
+        for (let i = 1; i <= 3; i++) {
+          row.append(makeElement('span', { class: `game-star${i <= stars ? ' is-on' : ''}`, text: '★' }));
+        }
+        banner.append(row);
+      }
       banner.append(makeElement('p', { text: htmlOrText }));
       if (buttons.length) {
         const row = makeElement('div', { class: 'game-banner-actions' });
         for (const b of buttons) {
           const btn = makeElement('button', { type: 'button', class: 'game-btn game-btn-primary', text: b.label });
-          btn.addEventListener('click', b.onClick);
+          btn.addEventListener('click', () => {
+            playTone('tap');
+            b.onClick();
+          });
           row.append(btn);
         }
         banner.append(row);
       }
       banner.hidden = false;
+      if (isWin) {
+        playTone('win');
+        pulseBoard();
+        burst();
+        if (stars) playTone('star');
+      }
     },
     hideBanner() {
       banner.hidden = true;
       banner.classList.remove('is-celebrate');
       banner.innerHTML = '';
+    },
+    burst,
+    floatText,
+    shake,
+    pulseBoard,
+    celebrateWin(message, buttons, stars = 3) {
+      this.showBanner(message, buttons, { stars, celebrate: true });
+      floatText(stars === 3 ? 'Perfect!' : stars === 2 ? 'Great!' : 'Clear!', 'win');
     }
   };
 }
