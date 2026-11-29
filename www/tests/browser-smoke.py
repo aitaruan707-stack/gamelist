@@ -1,5 +1,6 @@
 """Check editorial navigation, original explainers and retired game URLs."""
 import argparse
+import os
 from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
@@ -187,8 +188,86 @@ def check_carousel(browser, url, errors):
     reduced.close()
 
 
+def check_games(browser, url, errors):
+    """Verify games catalog, filtering and live interactions across all 10 games."""
+    slugs = [
+        'color-flask-sort', 'zero-oh-no', 'binary-balance', 'garden-nonogram',
+        'untangle-lines', 'crystal-match', 'flood-color', 'block-drop',
+        'slide-fifteen', 'merge-2048'
+    ]
+    context = browser.new_context(viewport={'width': 1440, 'height': 960})
+    context.route('https://**/*', lambda route: route.continue_() if urlparse(route.request.url).hostname == urlparse(url).hostname else route.abort())
+    page = context.new_page()
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    failed = []
+    page.on('response', lambda r: failed.append((r.status, r.url)) if r.status >= 400 and urlparse(r.url).hostname == urlparse(url).hostname else None)
+
+    resp = page.goto(url.rstrip('/') + '/games.html', wait_until='networkidle')
+    assert resp.status == 200
+    expect(page.locator('#game-catalog .game-card')).to_have_count(10)
+    page.get_by_role('button', name='Logic grid (3)').click()
+    expect(page.locator('#game-catalog .game-card:visible')).to_have_count(3)
+    page.get_by_role('button', name='All games (10)').click()
+    expect(page.locator('#game-catalog .game-card:visible')).to_have_count(10)
+
+    for slug in slugs:
+        for width in [390, 1440]:
+            page.set_viewport_size({'width': width, 'height': 900})
+            res = page.goto(f'{url.rstrip("/")}/games/{slug}.html', wait_until='networkidle')
+            assert res.status == 200, (slug, width, res.status)
+            expect(page.locator('[data-game-board]')).to_be_visible()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), (slug, width, 'overflow')
+            if width == 1440:
+                if slug == 'color-flask-sort':
+                    page.locator('.flask-btn').first.click()
+                    expect(page.locator('.game-status')).to_contain_text('Selected Flask 1')
+                elif slug in ('zero-oh-no', 'binary-balance'):
+                    page.get_by_role('button', name='Hint', exact=True).click()
+                    expect(page.locator('.game-status')).to_contain_text('Hint')
+                elif slug == 'garden-nonogram':
+                    page.locator('.nono-cell').first.click()
+                    expect(page.locator('.game-status')).to_contain_text('Row 1')
+                elif slug == 'untangle-lines':
+                    page.get_by_role('button', name='Hint', exact=True).click()
+                    expect(page.locator('.game-status')).to_contain_text('Hint')
+                elif slug == 'crystal-match':
+                    page.get_by_role('button', name='Hint', exact=True).click()
+                    expect(page.locator('.game-status')).to_contain_text('Hint')
+                elif slug == 'flood-color':
+                    page.locator('.game-board-surface + .game-actions button:not([disabled])').first.click()
+                    expect(page.locator('.game-status')).to_contain_text('Flooded')
+                elif slug == 'block-drop':
+                    page.get_by_role('button', name='Rotate piece', exact=True).click()
+                    page.get_by_role('button', name='Hard drop', exact=True).click()
+                elif slug == 'slide-fifteen':
+                    page.get_by_role('button', name='Hint', exact=True).click()
+                    expect(page.locator('.game-status')).to_contain_text('Hint')
+                elif slug == 'merge-2048':
+                    page.get_by_role('button', name='Slide left', exact=True).click()
+                    page.get_by_role('button', name='Slide down', exact=True).click()
+                if slug in ('color-flask-sort', 'garden-nonogram', 'untangle-lines', 'block-drop', 'merge-2048'):
+                    page.screenshot(path=str(shots / f'game-{slug}-desktop.png'), animations='disabled')
+            elif width == 390 and slug in ('color-flask-sort', 'garden-nonogram', 'merge-2048'):
+                page.screenshot(path=str(shots / f'game-{slug}-mobile.png'), animations='disabled')
+    page.set_viewport_size({'width': 1440, 'height': 960})
+    page.goto(url.rstrip('/') + '/games.html', wait_until='networkidle')
+    page.screenshot(path=str(shots / 'games-desktop.png'), animations='disabled')
+    assert not failed, failed
+    context.close()
+
+
+def launch_chromium(pw):
+    chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+    try:
+        return pw.chromium.launch(headless=True)
+    except Exception:
+        if os.path.exists(chrome):
+            return pw.chromium.launch(executable_path=chrome, headless=True)
+        raise
+
+
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(headless=True)
+    browser = launch_chromium(pw)
     page = browser.new_page(viewport={'width': 1440, 'height': 1050})
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
@@ -269,10 +348,15 @@ with sync_playwright() as pw:
     expect(page.get_by_role('link', name='Explore the guides')).to_be_visible()
     check_carousel(browser, args.url, errors)
     check_original_explainers(browser, 'chromium', args.url, errors)
+    check_games(browser, args.url, errors)
     assert not errors, errors
     browser.close()
-    webkit = pw.webkit.launch(headless=True)
-    check_original_explainers(webkit, 'webkit', args.url, errors)
-    assert not errors, errors
-    webkit.close()
-    print('Passed responsive navigation, searchable guides, article flow, related reading, retired game 404s, carousel controls and three original explainers at 320/390/768/1440 in Chromium and WebKit.')
+    try:
+        webkit = pw.webkit.launch(headless=True)
+    except Exception as exc:
+        print(f'Skipping WebKit pass (binary unavailable in current cache): {exc.__class__.__name__}')
+    else:
+        check_original_explainers(webkit, 'webkit', args.url, errors)
+        assert not errors, errors
+        webkit.close()
+    print('Passed responsive navigation, searchable guides, article flow, related reading, retired game 404s, carousel controls, three original explainers and all 10 playable games.')

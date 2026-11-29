@@ -180,3 +180,22 @@ if (copy) {
     }
   });
 }
+
+const gameFilterRow = document.querySelector('.game-filter-pills');
+if (gameFilterRow) {
+  const buttons = [...gameFilterRow.querySelectorAll('[data-game-filter]')];
+  const cards = [...document.querySelectorAll('#game-catalog .game-card')];
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      const selected = button.dataset.gameFilter;
+      for (const b of buttons) {
+        const active = b === button;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      }
+      for (const card of cards) {
+        card.hidden = selected !== 'all' && card.dataset.category !== selected;
+      }
+    });
+  }
+}

@@ -1,0 +1,32 @@
+# Zupilo
+> Independent English browser-game journal with self-hosted HTML5 puzzles, strategy guides and practical browser advice.
+
+Site: https://www.zupilo.net/
+Contact: aitaruan707@gmail.com
+Publisher ads.txt: google.com, pub-2912341234436825, DIRECT, f08c47fec0942fa0
+
+## Playable games
+- [Color Flask Sort](https://www.zupilo.net/games/color-flask-sort.html): Pour matching layers between glass flasks using one spare space at a time across 24 solvable boards.
+- [0h n0 Line Sight](https://www.zupilo.net/games/zero-oh-no.html): Deduce blue dots and red walls on a clean grid so every numbered tile sees the exact count in four directions.
+- [0h h1 Binary Balance](https://www.zupilo.net/games/binary-balance.html): Fill every square with lavender or gold tiles using three crisp rules: no triples, equal counts, and unique lines.
+- [Garden Nonogram](https://www.zupilo.net/games/garden-nonogram.html): Reveal 15 handcrafted lantern-garden pixel pictures by following row and column run-length clues.
+- [Untangle Lines](https://www.zupilo.net/games/untangle-lines.html): Drag glowing vertices across the canvas until zero connecting lines cross each other across 10 planar graphs.
+- [Crystal Move Match](https://www.zupilo.net/games/crystal-match.html): Meet crystal collection targets on a 6×6 board under strict move budgets, without timers or randomness stress.
+- [Flood Garden](https://www.zupilo.net/games/flood-color.html): Expand a single connected territory from the top-left corner to flood the whole garden within the move cap.
+- [Block Drop](https://www.zupilo.net/games/block-drop.html): Place seven classic polyomino shapes on a 10×20 well with ghost previews, hold slot, and crisp touch controls.
+- [15-Tile Slide](https://www.zupilo.net/games/slide-fifteen.html): Reorder numbered tiles in 3×3, 4×4, and 5×5 frames shuffled solely via legal slides so every board is 100% solvable.
+- [2048 Lantern Merge](https://www.zupilo.net/games/merge-2048.html): Slide and merge matching power-of-two tiles on a 4×4 board with 10-step Undo and smooth touch/keyboard play.
+
+## Guide collections
+- [All guides](https://www.zupilo.net/guides.html)
+- [Puzzle mechanics](https://www.zupilo.net/topics/puzzle-mechanics.html)
+- [Controls & devices](https://www.zupilo.net/topics/controls-and-devices.html)
+- [Playing on the web](https://www.zupilo.net/topics/playing-on-the-web.html)
+
+## Key pages
+- [Games lobby](https://www.zupilo.net/games.html)
+- [About](https://www.zupilo.net/about.html)
+- [Editorial policy](https://www.zupilo.net/editorial-policy.html)
+- [Privacy](https://www.zupilo.net/privacy-policy.html)
+- [Contact](https://www.zupilo.net/contact.html)
+- [Sitemap](https://www.zupilo.net/sitemap.xml)

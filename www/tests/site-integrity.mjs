@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { ARTICLES } from '../content.articles.mjs';
 import { NEW_ARTICLES, ARTICLE_DETAILS } from '../content.expansion.mjs';
 import { EVIDENCE } from '../content.evidence.mjs';
+import { GAMES } from '../content.games.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = (file) => readFileSync(new URL(file, root), 'utf8');
@@ -15,19 +16,26 @@ const evidenceCovers = { 'sorting-puzzles': 'sorting', 'browser-game-save-data':
 const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const countWords = text => text.trim().split(/\s+/).filter(Boolean).length;
 assert.deepEqual(Object.keys(EVIDENCE).sort(), evidenceSlugs.toSorted(), 'Three original explainers remain published');
-assert.equal(new Set(urls).size, articles.length + 12);
+assert.equal(GAMES.length, 10, 'Ten playable puzzle games published');
+assert.equal(new Set(urls).size, articles.length + GAMES.length + 13);
 assert.ok(read('robots.txt').includes(origin + '/sitemap.xml'));
 assert.equal(read('ads.txt').trim(), `google.com, ${site.publisher.slice(3)}, DIRECT, f08c47fec0942fa0`);
-const retired = ['hyper-feed/', 'g/', 'c/', 't/', 'games/', 'assets/relay/', 'assets/covers/', 'assets/shots/', 'play.html', 'games.json', 'channels.json', 'site-game.mjs'];
+assert.ok(read('llms.txt').includes(origin + '/games.html'), 'llms.txt lists games lobby for GEO');
+assert.ok(read('sitemap.xml').includes(origin + '/games.html'), 'sitemap includes games lobby');
+assert.ok(GAMES.every(g => read('sitemap.xml').includes(origin + '/games/' + g.slug + '.html')), 'sitemap lists every game');
+const retired = ['hyper-feed/', 'g/', 'c/', 't/', 'assets/relay/', 'assets/covers/', 'assets/shots/', 'play.html', 'games.json', 'channels.json', 'site-game.mjs', 'games/relay-garden.html'];
 for (const path of retired) assert.ok(!existsSync(new URL(path, root)), path);
 let documents = 0;
 const titles = new Set();
-for (const section of ['', 'guides/', 'topics/']) {
+for (const section of ['', 'guides/', 'topics/', 'games/']) {
   for (const file of readdirSync(new URL(section, root)).filter(f => f.endsWith('.html'))) {
     const path = section + file;
     const html = read(path);
     documents++;
-    assert.doesNotMatch(html, /<iframe\b|<canvas\b|adsbygoogle\.js|fundingchoicesmessages|3338178325446150|games-data|Relay Garden|VideoGame/i, path);
+    assert.doesNotMatch(html, /<iframe\b|adsbygoogle\.js|fundingchoicesmessages|3338178325446150|games-data|Relay Garden/i, path);
+    if (section !== 'games/') {
+      assert.doesNotMatch(html, /<canvas\b|VideoGame/i, path);
+    }
     assert.equal([...html.matchAll(/<h1\b/g)].length, 1, path + ': single primary heading');
     const title = html.match(/<title>(.*?)<\/title>/)[1];
     assert.ok(!titles.has(title), path + ': unique title');
@@ -99,6 +107,25 @@ for (const section of ['', 'guides/', 'topics/']) {
           assert.ok(!html.includes('id="worked-example"'), path + ': no unrelated explainer');
         }
       }
+      if (section === 'games/') {
+        const game = GAMES.find(g => g.slug + '.html' === file);
+        assert.ok(game, path + ': known game');
+        assert.ok(existsSync(new URL(`assets/games/${game.slug}.mjs`, root)), path + ': module script exists');
+        const videoGame = graph.find(node => node['@type'] === 'VideoGame');
+        assert.ok(videoGame && videoGame.name === game.title, path + ': VideoGame schema');
+        assert.ok(graph.some(node => node['@type'] === 'BreadcrumbList'), path + ': breadcrumb schema');
+        assert.ok(html.includes('id="game-root"'), path + ': playable game mount');
+        assert.ok(html.includes('id="questions"'), path + ': FAQ section');
+        assert.ok(html.includes('id="worked-moment"'), path + ': worked moment section');
+        assert.ok(html.includes('id="why-this-puzzle"'), path + ': why-included section');
+        assert.ok(html.includes('Self-hosted on Zupilo'), path + ': first-party hosting badge');
+        const editorial = html.match(/<div class="game-editorial-grid">(.*?)<\/div>\s*<\/article>/s)?.[1] || '';
+        const textWords = countWords(editorial.replace(/<[^>]*>/g, ' '));
+        assert.ok(textWords >= 450, `${path}: substantial static game copy (${textWords} words)`);
+        for (const guideSlug of game.relatedGuides) {
+          assert.ok(html.includes(`/guides/${guideSlug}.html`), `${path}: links to guide ${guideSlug}`);
+        }
+      }
     }
     for (const [, ref] of html.matchAll(/\b(?:href|src)="\/(?!\/)([^"?#]*)/g)) {
       assert.ok(existsSync(new URL(ref || 'index.html', root)), path + ': ' + ref);
@@ -113,4 +140,5 @@ for (const article of articles) {
 }
 assert.equal(JSON.parse(read('vercel.json')).rewrites, undefined);
 assert.ok(read('index.html').includes(`content="${site.publisher}"`));
-console.log(`Verified ${urls.length} editorial pages, ${articles.length} complete articles, answer placement, ${evidenceSlugs.length} original explainers, expanded reading metadata, source links, RSS, assets and game removal.`);
+assert.ok(!read('privacy-policy.html').includes('AdSense ad serving is disabled'));
+console.log(`Verified ${urls.length} pages (${GAMES.length} games, ${articles.length} guides), answer placement, ${evidenceSlugs.length} original explainers, source links, RSS, assets and retired path removal.`);

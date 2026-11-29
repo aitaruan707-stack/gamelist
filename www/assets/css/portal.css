@@ -394,6 +394,11 @@ h1, h2, h3, p { margin-top: 0; }
   .topic-pills { gap: 7px; margin-block: 22px; }
   .topic-pills a { font-size: 12px; padding: 7px 12px; }
   .library .stories { grid-template-columns: minmax(0,1fr); gap: 22px; }
+  .puzzle-catalog-home { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .puzzle-catalog-home .puzzle-tile-link { grid-template-columns: 104px minmax(0,1fr); }
+  .puzzle-catalog-home .puzzle-tile-body { padding: 12px 12px 12px; }
+  .puzzle-catalog-home .puzzle-tile-desc { -webkit-line-clamp: 2; margin: 0; }
+  .puzzle-catalog-home .puzzle-tile-traits { display: none; }
   .story h3 { font-size: 24px; }
   .story-body { padding: 20px; }
   .article-header { margin-top: 21px; }
@@ -415,8 +420,8 @@ h1, h2, h3, p { margin-top: 0; }
   .footer-bottom > span:nth-child(2) { width: 100%; order: 3; }
 }
 @media (max-width: 480px) {
-  #main-nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; }
-  #main-nav a { min-width: 0; min-height: 62px; flex-direction: column; gap: 5px; padding: 9px 4px; font-size: 13px; }
+  #main-nav { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; }
+  #main-nav a { min-width: 0; min-height: 58px; flex-direction: column; gap: 4px; padding: 8px 2px; font-size: 12px; }
 }
 @media (max-width: 350px) {
   :root { --gutter: 16px; }
