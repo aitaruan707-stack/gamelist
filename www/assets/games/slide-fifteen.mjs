@@ -190,7 +190,7 @@ if (root) {
     ui.board.innerHTML = '';
 
     const grid = makeElement('div', {
-      class: 'logic-grid',
+      class: 'slide-board',
       style: `grid-template-columns: repeat(${size}, minmax(48px, 68px));`
     });
     tiles.forEach((val, idx) => {

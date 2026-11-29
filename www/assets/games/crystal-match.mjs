@@ -416,20 +416,22 @@ if (root) {
         const flashing = flashCells.has(`${r},${c}`);
         const cls = [
           'crystal-cell',
-          val === CRATE ? 'is-crate' : '',
+          val === CRATE ? 'is-crate' : (val == null ? '' : `gem-${val}`),
           isSel ? 'is-selected' : '',
           isHint ? 'is-hint' : '',
           isCur ? 'is-cursor' : '',
           flashing ? 'is-flashing' : ''
         ].filter(Boolean).join(' ');
+        const face = makeElement('span', {
+          class: 'gem',
+          'aria-hidden': 'true'
+        }, [makeElement('span', { text: val === CRATE ? '#' : (val == null ? '' : GEMS[val].symbol) })]);
         const btn = makeElement('button', {
           type: 'button',
           class: cls,
-          style: val === CRATE ? '' : `background:${GEMS[val].bg}; border-color:#ffffff44;`,
-          text: val === CRATE ? '#' : (val == null ? '' : GEMS[val].symbol),
           'aria-label': `Row ${r + 1} Column ${c + 1}: ${val === CRATE ? 'crate' : (val == null ? 'empty' : GEMS[val].name)}`,
           onClick: () => clickTile(r, c)
-        });
+        }, [face]);
         gridEl.append(btn);
       }
     }

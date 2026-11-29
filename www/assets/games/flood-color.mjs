@@ -189,9 +189,8 @@ if (root) {
       const active = c === grid[0][0];
       swatches.append(makeElement('button', {
         type: 'button',
-        class: 'game-btn',
+        class: `game-btn flood-swatch flood-c-${c}`,
         disabled: active,
-        style: `background:${PALETTE[c].color}; color:#fff; border-color:${active ? '#35214f' : '#ffffff66'}; min-width:54px;`,
         text: `${c + 1}`,
         'aria-label': `Flood with ${PALETTE[c].name} (key ${c + 1})`,
         onClick: () => pickColor(c)
@@ -201,8 +200,8 @@ if (root) {
     ui.board.innerHTML = '';
     const tilePx = size === 8 ? '38px' : size === 10 ? '31px' : '26px';
     const boardEl = makeElement('div', {
-      class: 'logic-grid',
-      style: `grid-template-columns: repeat(${size}, minmax(22px, ${tilePx})); gap: 3px;`
+      class: 'flood-board',
+      style: `grid-template-columns: repeat(${size}, minmax(22px, ${tilePx}));`
     });
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
@@ -210,8 +209,7 @@ if (root) {
         const inRegion = region.has(`${r},${c}`);
         boardEl.append(makeElement('button', {
           type: 'button',
-          class: 'logic-cell',
-          style: `min-width:22px; min-height:22px; background:${PALETTE[colorIdx].color}; color:#ffffffcc; font-size:11px; border-radius:6px; border:${inRegion ? '2px solid #ffffffbb' : '1px solid #ffffff33'};`,
+          class: `flood-tile flood-c-${colorIdx}${inRegion ? ' is-region' : ''}`,
           text: String(colorIdx + 1),
           'aria-label': `Tile ${r + 1},${c + 1}: ${PALETTE[colorIdx].name}`,
           onClick: () => pickColor(colorIdx)

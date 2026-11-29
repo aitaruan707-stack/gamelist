@@ -234,7 +234,7 @@ def check_games(browser, url, errors):
                     page.get_by_role('button', name='Hint', exact=True).click()
                     expect(page.locator('.game-status')).to_contain_text('Hint')
                 elif slug == 'flood-color':
-                    page.locator('.game-board-surface + .game-actions button:not([disabled])').first.click()
+                    page.locator('.flood-swatch:not([disabled])').first.click()
                     expect(page.locator('.game-status')).to_contain_text('Flooded')
                 elif slug == 'block-drop':
                     page.get_by_role('button', name='Rotate piece', exact=True).click()

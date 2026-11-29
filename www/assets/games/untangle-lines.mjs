@@ -274,27 +274,55 @@ if (root) {
     ui.actions.undo.disabled = history.length === 0;
 
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#2d1a47';
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.35, 40, W * 0.5, H * 0.5, 320);
+    bg.addColorStop(0, '#4a2a78');
+    bg.addColorStop(0.55, '#2d1648');
+    bg.addColorStop(1, '#1a0c2e');
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
+
+    // soft vignette dots
+    ctx.fillStyle = '#ffffff08';
+    for (let i = 0; i < 28; i++) {
+      const x = ((i * 97) % W);
+      const y = ((i * 53) % H);
+      ctx.beginPath();
+      ctx.arc(x, y, 1.2 + (i % 3), 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     graph.edges.forEach(([u, v], idx) => {
       const a = graph.nodes[u];
       const b = graph.nodes[v];
+      const bad = badEdges.has(idx);
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
-      ctx.lineWidth = badEdges.has(idx) ? 2.8 : 2.4;
-      ctx.strokeStyle = badEdges.has(idx) ? '#f06292' : '#96e6c3';
+      ctx.lineWidth = bad ? 3.4 : 2.8;
+      ctx.strokeStyle = bad ? '#f472b6' : '#5eead4';
+      ctx.shadowColor = bad ? '#f472b688' : '#5eead466';
+      ctx.shadowBlur = bad ? 10 : 6;
       ctx.stroke();
+      ctx.shadowBlur = 0;
     });
 
     graph.nodes.forEach((node, idx) => {
+      const selected = idx === selectedNode;
+      const r = selected ? 15 : 12;
+      const glow = ctx.createRadialGradient(node.x - 3, node.y - 4, 2, node.x, node.y, r + 6);
+      glow.addColorStop(0, selected ? '#fff7ad' : '#ffffff');
+      glow.addColorStop(0.45, selected ? '#fbbf24' : '#e9d5ff');
+      glow.addColorStop(1, selected ? '#d97706' : '#7c3aed');
       ctx.beginPath();
-      ctx.arc(node.x, node.y, idx === selectedNode ? 13 : 10, 0, Math.PI * 2);
-      ctx.fillStyle = idx === selectedNode ? '#ffd35c' : '#efe3ff';
+      ctx.arc(node.x, node.y, r + 4, 0, Math.PI * 2);
+      ctx.fillStyle = selected ? '#fbbf2433' : '#a78bfa22';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = glow;
       ctx.fill();
       ctx.lineWidth = 2.5;
-      ctx.strokeStyle = '#602cb0';
+      ctx.strokeStyle = selected ? '#fef3c7' : '#ddd6fe';
       ctx.stroke();
     });
   }

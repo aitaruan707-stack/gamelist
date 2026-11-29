@@ -142,6 +142,11 @@ function mulberry32(seed) {
   assert.match(css, /game-particle/, 'games.css has particle FX');
   assert.match(css, /board-shake/, 'games.css has board shake');
   assert.match(css, /star-pop/, 'games.css has star pop');
+  assert.match(css, /\.flask-btn::before/, 'flask glass neck art');
+  assert.match(css, /\.gem-0 \.gem/, 'crystal gem clip shapes');
+  assert.match(css, /\.flood-board/, 'flood garden board art');
+  assert.match(css, /\.slide-board/, 'slide lantern board art');
+  assert.match(css, /tile-2048\[data-v="2048"\]/, '2048 lantern tile art');
 }
 
 console.log('Game quality checks passed: flask solvability, untangle planar safety, crystal/block/2048 feel upgrades, shared juice on all 10 engines.');

@@ -7,13 +7,13 @@ const W = COLS * CELL + 110;
 const H = ROWS * CELL;
 
 const SHAPES = [
-  { color: '#61d2b4', cells: [[0, 1], [1, 1], [2, 1], [3, 1]] }, // I
-  { color: '#f4c542', cells: [[0, 0], [1, 0], [0, 1], [1, 1]] }, // O
-  { color: '#a56eff', cells: [[1, 0], [0, 1], [1, 1], [2, 1]] }, // T
-  { color: '#66d37e', cells: [[1, 0], [2, 0], [0, 1], [1, 1]] }, // S
-  { color: '#ee6388', cells: [[0, 0], [1, 0], [1, 1], [2, 1]] }, // Z
-  { color: '#5b93f5', cells: [[0, 0], [0, 1], [1, 1], [2, 1]] }, // J
-  { color: '#f39237', cells: [[2, 0], [0, 1], [1, 1], [2, 1]] }  // L
+  { color: '#2dd4bf', light: '#99f6e4', dark: '#0f766e', cells: [[0, 1], [1, 1], [2, 1], [3, 1]] },
+  { color: '#fbbf24', light: '#fde68a', dark: '#b45309', cells: [[0, 0], [1, 0], [0, 1], [1, 1]] },
+  { color: '#a78bfa', light: '#ddd6fe', dark: '#6d28d9', cells: [[1, 0], [0, 1], [1, 1], [2, 1]] },
+  { color: '#4ade80', light: '#bbf7d0', dark: '#15803d', cells: [[1, 0], [2, 0], [0, 1], [1, 1]] },
+  { color: '#fb7185', light: '#fecdd3', dark: '#be123c', cells: [[0, 0], [1, 0], [1, 1], [2, 1]] },
+  { color: '#60a5fa', light: '#bfdbfe', dark: '#1d4ed8', cells: [[0, 0], [0, 1], [1, 1], [2, 1]] },
+  { color: '#fb923c', light: '#fed7aa', dark: '#c2410c', cells: [[2, 0], [0, 1], [1, 1], [2, 1]] }
 ];
 
 const root = document.getElementById('game-root');
@@ -85,7 +85,7 @@ if (root) {
     const shape = SHAPES[idx];
     current = {
       idx,
-      color: shape.color,
+      color: shape,
       cells: shape.cells.map(([x, y]) => [x, y]),
       x: 3,
       y: 0
@@ -198,7 +198,7 @@ if (root) {
     if (prevHold === null) spawn();
     else {
       const shape = SHAPES[prevHold];
-      current = { idx: prevHold, color: shape.color, cells: shape.cells.map(c => [...c]), x: 3, y: 0 };
+      current = { idx: prevHold, color: shape, cells: shape.cells.map(c => [...c]), x: 3, y: 0 };
     }
     canHold = false;
   }
@@ -255,8 +255,12 @@ if (root) {
     if (document.hidden && !paused && !gameOver) togglePause();
   });
 
-  function roundCell(x, y, size, color, glow = false) {
+  function roundCell(x, y, size, shapeOrColor, glow = false) {
     const r = 5;
+    const isObj = shapeOrColor && typeof shapeOrColor === 'object';
+    const color = isObj ? shapeOrColor.color : shapeOrColor;
+    const light = isObj ? shapeOrColor.light : '#ffffff55';
+    const dark = isObj ? shapeOrColor.dark : '#00000044';
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.arcTo(x + size, y, x + size, y + size, r);
@@ -264,36 +268,50 @@ if (root) {
     ctx.arcTo(x, y + size, x, y, r);
     ctx.arcTo(x, y, x + size, y, r);
     ctx.closePath();
-    ctx.fillStyle = color;
+    const grad = ctx.createLinearGradient(x, y, x + size, y + size);
+    grad.addColorStop(0, light);
+    grad.addColorStop(0.45, color);
+    grad.addColorStop(1, dark);
+    ctx.fillStyle = grad;
     ctx.fill();
     if (glow) {
-      ctx.fillStyle = '#ffffff33';
-      ctx.fillRect(x + 3, y + 3, size * 0.45, 4);
+      ctx.fillStyle = '#ffffff55';
+      ctx.fillRect(x + 3, y + 3, size * 0.42, 4);
+      ctx.strokeStyle = '#ffffff22';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 1.5, y + 1.5, size - 3, size - 3);
     }
   }
 
   function drawPreview(idx, ox, oy, label) {
-    ctx.fillStyle = '#e7d5f7';
+    ctx.fillStyle = '#e9d5ff';
     ctx.font = '700 12px Outfit, sans-serif';
     ctx.fillText(label, ox, oy);
-    ctx.fillStyle = '#4a2f6d';
+    const panel = ctx.createLinearGradient(ox, oy + 8, ox + 78, oy + 78);
+    panel.addColorStop(0, '#5b3d82');
+    panel.addColorStop(1, '#3b2163');
+    ctx.fillStyle = panel;
     ctx.fillRect(ox - 4, oy + 8, 78, 70);
     if (idx === null) return;
     const shape = SHAPES[idx];
     for (const [x, y] of shape.cells) {
-      roundCell(ox + x * 16, oy + 16 + y * 16, 14, shape.color, true);
+      roundCell(ox + x * 16, oy + 16 + y * 16, 14, shape, true);
     }
   }
 
   function draw() {
-    ctx.fillStyle = '#241338';
+    ctx.fillStyle = '#1a0c2e';
     ctx.fillRect(0, 0, W, H);
     const wellGrad = ctx.createLinearGradient(0, 0, 0, H);
-    wellGrad.addColorStop(0, '#32204f');
-    wellGrad.addColorStop(1, '#1f1235');
+    wellGrad.addColorStop(0, '#3b2163');
+    wellGrad.addColorStop(0.5, '#2a1548');
+    wellGrad.addColorStop(1, '#1a0c2e');
     ctx.fillStyle = wellGrad;
     ctx.fillRect(0, 0, COLS * CELL, H);
-    ctx.fillStyle = '#382157';
+    const side = ctx.createLinearGradient(COLS * CELL, 0, W, H);
+    side.addColorStop(0, '#4a2f6d');
+    side.addColorStop(1, '#2e1065');
+    ctx.fillStyle = side;
     ctx.fillRect(COLS * CELL, 0, W - COLS * CELL, H);
 
     ctx.strokeStyle = '#ffffff10';

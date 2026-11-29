@@ -328,8 +328,7 @@ if (root) {
         if (slot < flask.length) {
           layers.push(makeElement('span', {
             class: `flask-layer c-${flask[slot]}`,
-            text: LABELS[flask[slot]],
-            style: `background:${LAYER_COLORS[flask[slot]]}`
+            text: LABELS[flask[slot]]
           }));
         } else {
           layers.push(makeElement('span', { class: 'flask-layer flask-slot', 'aria-hidden': 'true' }));
