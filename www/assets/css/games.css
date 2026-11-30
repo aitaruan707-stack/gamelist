@@ -1261,9 +1261,18 @@
     linear-gradient(180deg, #244b78 0%, #143556 38%, #0b1c33 100%);
   box-shadow: 0 24px 48px #0f172a66, inset 0 1px 0 #ffffff28;
   gap: 10px;
+  display: flex; flex-direction: column;
 }
 /* Hide duplicate outer HUD — score lives inside the navy stage */
 .theme-zen-blocks .game-hud { display: none; }
+/* Board first (after wallet), tools below — closer to reference chrome */
+.theme-zen-blocks .cozy-wallet-chip { order: 0; }
+.theme-zen-blocks .game-board-shell { order: 1; }
+.theme-zen-blocks .cozy-item-bar { order: 2; }
+.theme-zen-blocks .game-actions { order: 3; }
+.theme-zen-blocks .game-status { order: 4; }
+.theme-zen-blocks .game-banner { order: 5; }
+.theme-zen-blocks .game-subcontrols { order: 6; }
 .theme-zen-blocks .game-board-shell,
 .theme-zen-blocks .game-board-surface {
   background: transparent !important;

@@ -15,6 +15,7 @@ if (root) {
   let pouring = false;
   let layer = 0;
   let timer = null;
+  let particleTick = 0;
 
   const cozy = bootCozyGame(root, {
     gameId: 'sand-boxes',
@@ -30,7 +31,7 @@ if (root) {
     ]
   });
   const handlers = {
-    freeze: () => { pouring = false; cozy.ui.setStatus('Pause Dew — stream paused.'); },
+    freeze: () => { pouring = false; if (cozy.ui.actions?.pour) cozy.ui.actions.pour.textContent = 'Pour'; clearInterval(timer); cozy.ui.setStatus('Pause Dew — stream paused.'); render(); },
     hint: () => cozy.ui.setStatus(`Hint: place the ${COLORS[layer % 4].name} box under the spout.`),
     continue: () => startLevel(cozy.level)
   };
@@ -42,7 +43,9 @@ if (root) {
     active = 0;
     layer = 0;
     pouring = false;
+    particleTick = 0;
     clearInterval(timer);
+    if (cozy.ui.actions?.pour) cozy.ui.actions.pour.textContent = 'Pour';
     cozy.armBoosterOffers(handlers);
     cozy.refreshItems(handlers);
     cozy.ui.setStatus('Drag the matching box under the glowing sand.');
@@ -57,23 +60,38 @@ if (root) {
       clearInterval(timer);
       timer = setInterval(tick, 120);
     } else clearInterval(timer);
+    render();
+  }
+
+  function spawnPourParticles(streamEl) {
+    const hex = COLORS[layer % 4].hex;
+    for (let i = 0; i < 3; i++) {
+      const p = makeElement('span', {
+        class: 'sand-particle',
+        style: `background:${hex};left:${42 + Math.random() * 16}%;animation-delay:${Math.random() * 0.15}s`
+      });
+      streamEl.append(p);
+      setTimeout(() => p.remove(), 900);
+    }
   }
 
   function tick() {
     const colorIdx = layer % 4;
     const box = boxes[active];
-    if (box.id !== colorIdx) {
-      // mismatch waste slight
-      return;
-    }
+    particleTick += 1;
+    if (box.id !== colorIdx) return;
     if (box.fill >= 100) return;
     box.fill = Math.min(100, box.fill + 2 + Math.floor(cozy.level / 8));
+    const stream = cozy.ui.board.querySelector('.sand-stream');
+    if (stream && particleTick % 2 === 0) spawnPourParticles(stream);
     if (box.fill >= 100) {
       playTone('match');
       cozy.ui.floatText('Full!', 'good');
+      cozy.ui.burst(undefined, undefined, box.hex, 12);
       if (boxes.every(b => b.fill >= 100)) {
         pouring = false;
         clearInterval(timer);
+        if (cozy.ui.actions?.pour) cozy.ui.actions.pour.textContent = 'Pour';
         cozy.completeLevel({ baseCoins: 70 + cozy.level * 5, handlers }).then(startLevel);
         return;
       }
@@ -89,13 +107,23 @@ if (root) {
     cozy.ui.setStat('fill', `${avg}%`);
     cozy.ui.setStat('done', `${done}/4`);
     cozy.ui.board.innerHTML = '';
-    const stage = makeElement('div', { class: 'sand-stage' });
+    const stage = makeElement('div', { class: `sand-stage sand-tray-frame${pouring ? ' is-pouring' : ''}` });
+
     const tank = makeElement('div', { class: 'sand-tank' });
-    // show current layer color dominant
     const order = [0, 1, 2, 3].map(i => (layer + i) % 4);
-    order.reverse().forEach((ci) => {
-      tank.append(makeElement('div', { class: 'sand-layer', style: `background:${COLORS[ci].hex}` }));
+    order.reverse().forEach((ci, depth) => {
+      tank.append(makeElement('div', {
+        class: 'sand-layer',
+        style: `background:linear-gradient(180deg, color-mix(in srgb, ${COLORS[ci].hex} 70%, #fff), ${COLORS[ci].hex});flex:${1 + (depth === 3 ? 1.2 : 0)}`
+      }));
     });
+
+    const stream = makeElement('div', { class: 'sand-stream', 'aria-hidden': 'true' });
+    if (pouring) stream.append(makeElement('div', { class: 'sand-stream-core', style: `background:${COLORS[layer % 4].hex}` }));
+
+    const grid5 = makeElement('div', { class: 'sand-grid-5', 'aria-hidden': 'true' });
+    for (let i = 0; i < 25; i++) grid5.append(makeElement('div', { class: 'sand-grid-cell' }));
+
     const slots = makeElement('div', { class: 'sand-slots' });
     boxes.forEach((box, idx) => {
       const btn = makeElement('button', {
@@ -107,11 +135,12 @@ if (root) {
       });
       btn.append(makeElement('div', {
         class: 'fill',
-        style: `height:${box.fill}%;background:${box.hex}`
+        style: `height:${box.fill}%;background:linear-gradient(180deg, color-mix(in srgb, ${box.hex} 65%, #fff), ${box.hex})`
       }));
       slots.append(btn);
     });
-    stage.append(tank, slots);
+
+    stage.append(tank, stream, grid5, slots);
     cozy.ui.board.append(stage);
   }
 

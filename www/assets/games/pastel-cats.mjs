@@ -3,9 +3,16 @@ import { bootCozyGame } from './cozy-kit.mjs';
 
 const PASTELS = ['#fda4af', '#86efac', '#93c5fd', '#fde68a', '#d8b4fe'];
 const SIZE = 5;
+/** Region ids (not checker) — soft pastel zones */
+const REGION_MAP = [
+  [0, 0, 1, 1, 2],
+  [0, 3, 1, 2, 2],
+  [3, 3, 4, 4, 2],
+  [3, 4, 4, 1, 1],
+  [0, 4, 4, 1, 2]
+];
 
 function solutionFor(level) {
-  // Place 5 cats: one per row/col, no adjacent (including diagonal) — like a spaced permutation
   const patterns = [
     [0, 2, 4, 1, 3],
     [1, 3, 0, 2, 4],
@@ -44,6 +51,7 @@ if (root) {
           playTone('star');
           cozy.ui.setStatus(`Hint placed a cat on row ${r + 1}.`);
           render();
+          tryWin();
           return;
         }
       }
@@ -72,25 +80,36 @@ if (root) {
     return placed.flat().filter(Boolean).length;
   }
 
+  /** Orthogonal adjacency only */
   function adjacentOk() {
     const cells = [];
     for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (placed[r][c]) cells.push([r, c]);
     for (let i = 0; i < cells.length; i++) {
       for (let j = i + 1; j < cells.length; j++) {
-        if (Math.abs(cells[i][0] - cells[j][0]) <= 1 && Math.abs(cells[i][1] - cells[j][1]) <= 1) return false;
+        const dR = Math.abs(cells[i][0] - cells[j][0]);
+        const dC = Math.abs(cells[i][1] - cells[j][1]);
+        if (dR + dC === 1) return false;
       }
     }
     return true;
   }
 
-  function matchesSolution() {
-    for (let r = 0; r < SIZE; r++) {
-      for (let c = 0; c < SIZE; c++) {
-        const should = target[r] === c;
-        if (placed[r][c] !== should) return false;
-      }
-    }
+  function onePerRowCol() {
+    for (let r = 0; r < SIZE; r++) if (placed[r].filter(Boolean).length !== 1) return false;
+    for (let c = 0; c < SIZE; c++) if (placed.map(row => row[c]).filter(Boolean).length !== 1) return false;
     return true;
+  }
+
+  function isWinPlacement() {
+    return countCats() === 5 && onePerRowCol() && adjacentOk();
+  }
+
+  function tryWin() {
+    if (!isWinPlacement()) return;
+    playTone('win');
+    cozy.ui.floatText('Found them!', 'win');
+    cozy.ui.burst(undefined, undefined, '#fda4af', 16);
+    cozy.completeLevel({ baseCoins: 80 + cozy.level * 4, handlers }).then(startLevel);
   }
 
   function check() {
@@ -103,7 +122,7 @@ if (root) {
       render();
       return;
     }
-    if (matchesSolution() || (countCats() === 5 && adjacentOk() && onePerRowCol())) {
+    if (isWinPlacement()) {
       playTone('win');
       cozy.completeLevel({ baseCoins: 80 + cozy.level * 4, handlers }).then(startLevel);
     } else {
@@ -114,40 +133,40 @@ if (root) {
     }
   }
 
-  function onePerRowCol() {
-    for (let r = 0; r < SIZE; r++) if (placed[r].filter(Boolean).length !== 1) return false;
-    for (let c = 0; c < SIZE; c++) if (placed.map(row => row[c]).filter(Boolean).length !== 1) return false;
-    return true;
-  }
-
   function render() {
     cozy.ui.setStat('level', cozy.level);
     cozy.ui.setStat('cats', `${countCats()}/5`);
     cozy.ui.setStat('hearts', '❤'.repeat(Math.max(0, hearts)) || '0');
     cozy.ui.board.innerHTML = '';
+    const stage = makeElement('div', { class: 'cat-stage' });
     const rules = makeElement('div', { class: 'cat-rules' }, [
-      makeElement('span', { text: '每种颜色思路 · 1 / row-col' }),
-      makeElement('span', { text: '每行每列各1只' }),
-      makeElement('span', { text: '猫咪不能相邻' })
+      makeElement('span', { text: '1 per row · 每行一只' }),
+      makeElement('span', { text: '1 per col · 每列一只' }),
+      makeElement('span', { text: 'No neighbors · 不相邻' })
     ]);
     const board = makeElement('div', { class: 'cat-board' });
     for (let r = 0; r < SIZE; r++) {
       for (let c = 0; c < SIZE; c++) {
+        const reg = REGION_MAP[r][c];
+        const hasCat = placed[r][c];
         board.append(makeElement('button', {
           type: 'button',
-          class: 'cat-cell',
-          style: `background:${PASTELS[(r + c) % PASTELS.length]}`,
-          text: placed[r][c] ? '🐱' : '',
+          class: `cat-cell${hasCat ? ' has-cat' : ''}`,
+          style: `background:${PASTELS[reg]};--region:${reg}`,
+          text: hasCat ? '🐱' : '',
           'aria-label': `Row ${r + 1} Col ${c + 1}`,
           onClick: () => {
             placed[r][c] = !placed[r][c];
             playTone('tap');
             render();
+            tryWin();
           }
         }));
       }
     }
-    cozy.ui.board.append(rules, board);
+    const footer = makeElement('p', { class: 'cat-footer', text: 'Find the cats' });
+    stage.append(rules, board, footer);
+    cozy.ui.board.append(stage);
   }
 
   startLevel(cozy.level);

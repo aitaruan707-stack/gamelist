@@ -2,7 +2,7 @@ import { makeElement, playTone } from './shared.mjs';
 import { bootCozyGame } from './cozy-kit.mjs';
 
 const PALETTE = ['#ef4444', '#eab308', '#22c55e', '#3b82f6', '#a855f7', '#f97316'];
-const ARROWS = ['→', '←', '↑', '↓'];
+const ARROWS = ['↑', '↓', '←', '→'];
 const DIR = { '→': [0, 1], '←': [0, -1], '↑': [-1, 0], '↓': [1, 0] };
 
 function makeLevel(level) {
@@ -26,6 +26,16 @@ function makeLevel(level) {
   const need = Math.min(4, buses.length);
   const queue = buses.slice(0, need).map(b => ({ id: b.id, color: b.color }));
   return { buses, queue, exits: 0, need };
+}
+
+function puffDust(btn) {
+  btn.classList.add('bus-dust');
+  const puff = makeElement('span', { class: 'bus-dust-puff', 'aria-hidden': 'true' });
+  btn.append(puff);
+  setTimeout(() => {
+    btn.classList.remove('bus-dust');
+    puff.remove();
+  }, 520);
 }
 
 const root = document.getElementById('game-root');
@@ -61,14 +71,14 @@ if (root) {
     render();
   }
 
-  function slide(bus) {
+  function slide(bus, tileBtn) {
     const [dr, dc] = DIR[bus.arrow];
+    let moved = false;
     let guard = 0;
     while (guard++ < 8) {
       const nr = bus.r + dr;
       const nc = bus.c + dc;
       if (nr < 0 || nr > 3 || nc < 0 || nc > 3) {
-        // try exit
         if (state.queue[0]?.id === bus.id) {
           state.buses = state.buses.filter(b => b.id !== bus.id);
           state.queue.shift();
@@ -90,8 +100,12 @@ if (root) {
       if (state.buses.some(b => b.r === nr && b.c === nc)) break;
       bus.r = nr;
       bus.c = nc;
+      moved = true;
     }
-    playTone('tap');
+    if (moved) {
+      playTone('tap');
+      if (tileBtn) puffDust(tileBtn);
+    } else playTone('tap');
     render();
   }
 
@@ -100,10 +114,29 @@ if (root) {
     cozy.ui.setStat('boarded', `${state.exits}/${state.need}`);
     cozy.ui.setStat('left', state.buses.length);
     cozy.ui.board.innerHTML = '';
-    const lot = makeElement('div', { class: 'bus-lot' });
-    lot.append(makeElement('div', { class: 'bus-queue', 'aria-label': 'Queue' },
-      state.queue.map(q => makeElement('span', { style: `background:${q.color}`, text: '☺' }))
-    ));
+    const stage = makeElement('div', { class: 'bus-stage' });
+
+    const queueBar = makeElement('div', { class: 'bus-queue', 'aria-label': 'Color queue' });
+    state.queue.forEach((q) => {
+      queueBar.append(makeElement('span', {
+        class: 'bus-queue-dot',
+        style: `background:${q.color}`,
+        title: 'Next boarding color'
+      }));
+    });
+    stage.append(queueBar);
+
+    const parking = makeElement('div', { class: 'bus-parking', 'aria-label': 'Parking bay' });
+    for (let i = 0; i < state.need; i++) {
+      const filled = i < state.exits;
+      parking.append(makeElement('div', {
+        class: `bus-p-slot${filled ? ' is-filled' : ''}`,
+        text: filled ? '✓' : 'P'
+      }));
+    }
+    stage.append(parking);
+
+    const grid = makeElement('div', { class: 'bus-grid' });
     for (let r = 0; r < 4; r++) {
       const row = makeElement('div', { class: 'bus-row' });
       for (let c = 0; c < 4; c++) {
@@ -111,19 +144,21 @@ if (root) {
         if (!bus) {
           row.append(makeElement('button', { type: 'button', class: 'bus-tile is-empty', disabled: true, text: 'P' }));
         } else {
-          row.append(makeElement('button', {
+          const btn = makeElement('button', {
             type: 'button',
             class: 'bus-tile',
-            style: `background:${bus.color}`,
+            style: `background:linear-gradient(165deg, color-mix(in srgb, ${bus.color} 75%, #fff), ${bus.color})`,
             text: bus.arrow,
-            'aria-label': `Bus facing ${bus.arrow}`,
-            onClick: () => slide(bus)
-          }));
+            'aria-label': `Bus facing ${bus.arrow}`
+          });
+          btn.addEventListener('click', () => slide(bus, btn));
+          row.append(btn);
         }
       }
-      lot.append(row);
+      grid.append(row);
     }
-    cozy.ui.board.append(lot);
+    stage.append(grid);
+    cozy.ui.board.append(stage);
   }
 
   startLevel(cozy.level);

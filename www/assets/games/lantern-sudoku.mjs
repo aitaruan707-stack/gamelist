@@ -37,16 +37,49 @@ function generate(level) {
   return { sol, puzzle };
 }
 
+function emptyNotes() {
+  return Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => new Set()));
+}
+
 const root = document.getElementById('game-root');
 if (root) {
   let data = generate(1);
   let board = data.puzzle.map(r => r.slice());
   let fixed = data.puzzle.map(r => r.map(v => v !== 0));
+  let notes = emptyNotes();
   let sel = [0, 0];
   let notesOn = false;
   let mistakes = 0;
+  let cozy;
 
-  const cozy = bootCozyGame(root, {
+  function erase() {
+    const [r, c] = sel;
+    if (fixed[r][c]) return;
+    board[r][c] = 0;
+    notes[r][c].clear();
+    playTone('tap');
+    render();
+  }
+
+  const handlers = {
+    hint: () => {
+      for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+        if (!fixed[r][c] && board[r][c] !== data.sol[r][c]) {
+          board[r][c] = data.sol[r][c];
+          notes[r][c].clear();
+          playTone('star');
+          cozy.ui.floatText('Hint', 'combo');
+          render();
+          return;
+        }
+      }
+      cozy.ui.setStatus('Grid looks consistent — keep scanning.');
+    },
+    undo: erase,
+    continue: () => { mistakes = 0; render(); }
+  };
+
+  cozy = bootCozyGame(root, {
     gameId: 'lantern-sudoku',
     title: 'Lantern Sudoku',
     stats: [
@@ -55,44 +88,33 @@ if (root) {
       { id: 'score', label: 'Score', value: '0' }
     ],
     controls: [
-      { id: 'notes', label: 'Notes: Off', onClick: () => { notesOn = !notesOn; cozy.ui.actions.notes.textContent = notesOn ? 'Notes: On' : 'Notes: Off'; } },
-      { id: 'erase', label: 'Erase', onClick: erase }
+      {
+        id: 'notes',
+        label: 'Notes: Off',
+        onClick: () => {
+          notesOn = !notesOn;
+          cozy.ui.actions.notes.textContent = notesOn ? 'Notes: On' : 'Notes: Off';
+          playTone('tap');
+        }
+      },
+      { id: 'erase', label: 'Erase', onClick: erase },
+      { id: 'hint', label: 'Hint', onClick: () => handlers.hint() }
     ]
   });
-  const handlers = {
-    hint: () => {
-      for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
-        if (!fixed[r][c] && board[r][c] !== data.sol[r][c]) {
-          board[r][c] = data.sol[r][c];
-          playTone('star');
-          render();
-          return;
-        }
-      }
-    },
-    undo: erase,
-    continue: () => { mistakes = 0; render(); }
-  };
   cozy.refreshItems(handlers);
+  cozy.ui.board.classList.add('lantern-sudoku-board');
 
   function startLevel(level) {
     cozy.setLevel(level);
     data = generate(level);
     board = data.puzzle.map(r => r.slice());
     fixed = data.puzzle.map(r => r.map(v => v !== 0));
+    notes = emptyNotes();
     mistakes = 0;
     sel = [0, 0];
     cozy.armBoosterOffers(handlers);
     cozy.refreshItems(handlers);
-    cozy.ui.setStatus('Classic nines with lantern light. Fill every cell.');
-    render();
-  }
-
-  function erase() {
-    const [r, c] = sel;
-    if (fixed[r][c]) return;
-    board[r][c] = 0;
-    playTone('tap');
+    cozy.ui.setStatus('Classic 9×9 — highlights follow row, column and box.');
     render();
   }
 
@@ -100,8 +122,11 @@ if (root) {
     const [r, c] = sel;
     if (fixed[r][c]) return;
     if (notesOn) {
-      cozy.ui.setStatus(`Note ${n} marked in mind — keep scanning.`);
+      if (board[r][c]) return;
+      if (notes[r][c].has(n)) notes[r][c].delete(n);
+      else notes[r][c].add(n);
       playTone('tap');
+      render();
       return;
     }
     if (data.sol[r][c] !== n) {
@@ -115,6 +140,7 @@ if (root) {
       return;
     }
     board[r][c] = n;
+    notes[r][c].clear();
     playTone('match');
     if (board.every((row, ri) => row.every((v, ci) => v === data.sol[ri][ci]))) {
       cozy.completeLevel({ baseCoins: 100 + cozy.level * 5, handlers }).then(startLevel);
@@ -123,30 +149,65 @@ if (root) {
     render();
   }
 
+  function notesMarkup(r, c) {
+    if (board[r][c] || !notes[r][c].size) return '';
+    const bits = [];
+    for (let n = 1; n <= 9; n++) {
+      bits.push(notes[r][c].has(n) ? String(n) : '·');
+    }
+    return bits.join('');
+  }
+
   function render() {
     cozy.ui.setStat('level', cozy.level);
     cozy.ui.setStat('mistakes', `${mistakes}/3`);
     cozy.ui.setStat('score', Math.max(0, 300 - mistakes * 40));
     cozy.ui.board.innerHTML = '';
+    const wrap = makeElement('div', { class: 'lantern-sudoku-wrap' });
     const grid = makeElement('div', { class: 'sudoku-board' });
     const [sr, sc] = sel;
+    const selVal = board[sr][sc] || data.sol[sr][sc];
     for (let r = 0; r < 9; r++) {
       for (let c = 0; c < 9; c++) {
-        const house = r === sr || c === sc || (Math.floor(r / 3) === Math.floor(sr / 3) && Math.floor(c / 3) === Math.floor(sc / 3));
+        const house = r === sr || c === sc
+          || (Math.floor(r / 3) === Math.floor(sr / 3) && Math.floor(c / 3) === Math.floor(sc / 3));
+        const sameDigit = selVal && board[r][c] === selVal;
+        const wrong = !fixed[r][c] && board[r][c] && board[r][c] !== data.sol[r][c];
+        const cellNotes = notesMarkup(r, c);
+        const thickL = c > 0 && c % 3 === 0;
+        const thickT = r > 0 && r % 3 === 0;
         grid.append(makeElement('button', {
           type: 'button',
-          class: `sudoku-cell${fixed[r][c] ? ' is-fixed' : ''}${r === sr && c === sc ? ' is-sel' : ''}${house ? ' is-house' : ''}`,
-          text: board[r][c] ? String(board[r][c]) : '',
-          style: ((r % 3 === 0 && r) || (c % 3 === 0 && c)) ? 'box-shadow: inset 1px 0 0 #94a3b8, inset 0 1px 0 #94a3b8' : '',
+          class: [
+            'sudoku-cell',
+            fixed[r][c] ? 'is-fixed' : '',
+            r === sr && c === sc ? 'is-sel' : '',
+            house ? 'is-house' : '',
+            sameDigit ? 'is-peer' : '',
+            wrong ? 'is-wrong' : '',
+            cellNotes ? 'has-notes' : ''
+          ].filter(Boolean).join(' '),
+          html: cellNotes
+            ? `<span class="sudoku-notes" aria-hidden="true">${cellNotes.split('').map((ch, i) =>
+              `<em class="${ch === '·' ? 'is-empty' : ''}">${ch}</em>`).join('')}</span>`
+            : (board[r][c] ? String(board[r][c]) : ''),
+          'aria-label': `Row ${r + 1} column ${c + 1}${board[r][c] ? ` value ${board[r][c]}` : ' empty'}`,
+          dataset: { thickL: thickL ? '1' : '', thickT: thickT ? '1' : '' },
           onClick: () => { sel = [r, c]; render(); }
         }));
       }
     }
     const nums = makeElement('div', { class: 'sudoku-nums' });
     for (let n = 1; n <= 9; n++) {
-      nums.append(makeElement('button', { type: 'button', text: String(n), onClick: () => place(n) }));
+      nums.append(makeElement('button', {
+        type: 'button',
+        class: 'sudoku-num',
+        text: String(n),
+        onClick: () => place(n)
+      }));
     }
-    cozy.ui.board.append(grid, nums);
+    wrap.append(grid, nums);
+    cozy.ui.board.append(wrap);
   }
 
   startLevel(cozy.level);
