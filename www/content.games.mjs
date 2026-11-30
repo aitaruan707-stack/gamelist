@@ -32,9 +32,9 @@ const GAME_DEFS = [
     motif: 'block',
     accent: '#3b82f6',
     tagline: 'Glossy candy blocks. Satisfying line clears.',
-    traits: ['10×10 board', 'Jewel blocks', 'Relaxing juice'],
+    traits: ['8×8 board', 'Jewel blocks', 'Mobile-ready'],
     cover: 'puzzle',
-    description: 'Play a free relaxing block puzzle online: place glossy candy pieces on a deep-navy 10×10 board, clear glowing rows and columns, earn coins, and optionally double rewards with a calm thank-you moment.',
+    description: 'Play a free relaxing block puzzle online: place glossy candy pieces on a deep-navy 8×8 board, clear glowing rows and columns, earn coins, and optionally double rewards with a calm thank-you moment—tuned for phone screens.',
     controlsSummary: 'Drag a piece onto the board, or tap a piece then tap a valid cell',
     relatedGuides: ['timed-vs-move-limited-puzzles', 'accessible-browser-game-settings'],
     whyIncluded: [

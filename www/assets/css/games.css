@@ -1801,3 +1801,249 @@
   -webkit-text-stroke: 1px #fff; text-shadow: 0 3px 0 #fff, 0 6px 12px #1e3a8a44;
 }
 .cat-cta-en { margin: 4px 0 0; font: 700 12px/1 var(--display); color: #1e3a8acc; letter-spacing: .08em; text-transform: uppercase; }
+
+/* —— Mobile / phone adaptation (all cozy H5 games) —— */
+html { -webkit-text-size-adjust: 100%; }
+.game-shell,
+.game-stage-wrap,
+.game-root,
+.game-chrome,
+.game-board-surface {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.game-root,
+.game-chrome,
+.game-board-shell,
+.zen-blocks-stage,
+.voxel-stage,
+.cat-stage,
+.bus-stage,
+.sand-stage {
+  min-width: 0;
+}
+.game-btn,
+.cozy-item-btn,
+.zen-cell,
+.zen-piece,
+.cat-cell,
+.bus-tile,
+.sand-box,
+.voxel-bot,
+.sudoku-cell,
+.sudoku-nums button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.game-canvas {
+  width: min(100%, 360px);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (max-width: 680px) {
+  .game-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    margin-top: 12px;
+    padding: 14px 10px max(20px, env(safe-area-inset-bottom, 0px));
+    border-radius: 18px;
+    overflow-x: clip;
+  }
+  .game-shell > .breadcrumbs { order: 0; margin-bottom: 8px; }
+  .game-shell > .game-header { order: 1; margin-bottom: 12px; }
+  .game-shell > .game-stage-wrap { order: 2; }
+  .game-shell > .game-editorial-grid { order: 3; }
+  .game-shell > .related,
+  .game-shell > .game-related { order: 4; }
+
+  .game-header h1 { font-size: clamp(1.45rem, 7vw, 1.85rem); }
+  .game-header .lead {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    font-size: 15px;
+    margin-bottom: 8px;
+  }
+  .game-trait-row { gap: 6px; }
+  .game-trait-row li { font-size: 11px; padding: 6px 10px; }
+  .game-controls-line { font-size: 13px; }
+  .game-jump {
+    position: sticky;
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
+    z-index: 6;
+    margin: 0 0 10px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: #ffffffee;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 14px #5e30801a;
+    width: fit-content;
+  }
+
+  .game-stage-wrap {
+    width: 100%;
+    margin: 0 0 22px;
+    padding: 10px 8px 14px;
+    border-radius: 16px;
+  }
+  .game-stage-label { font-size: 10px; margin-bottom: 8px; }
+
+  .game-chrome {
+    width: 100% !important;
+    max-width: 100%;
+    gap: 10px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .theme-zen-blocks .game-chrome,
+  .theme-voxel-feast .game-chrome,
+  .theme-pastel-cats .game-chrome {
+    width: 100% !important;
+    border-radius: 20px;
+    padding: 10px 8px 14px;
+  }
+
+  .game-hud {
+    max-width: 100%;
+    gap: 6px;
+  }
+  .game-stat {
+    padding: 8px 6px 9px;
+    border-radius: 12px;
+  }
+  .game-stat span { font-size: 10px; }
+  .game-stat strong { font-size: 16px; }
+
+  .game-actions {
+    width: 100%;
+    justify-content: stretch;
+    gap: 8px;
+  }
+  .game-btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+
+  .cozy-wallet-chip { gap: 8px; max-width: 100%; }
+  .cozy-coin, .cozy-streak { padding: 7px 12px; font-size: 13px; }
+  .cozy-item-bar {
+    width: 100%;
+    gap: 8px;
+    justify-content: center;
+  }
+  .cozy-item-btn {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: 14px;
+  }
+  .theme-zen-blocks .cozy-item-btn,
+  .theme-voxel-feast .cozy-item-btn {
+    width: 48px;
+    height: 48px;
+  }
+
+  .cozy-modal-layer {
+    padding: 12px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    align-items: end;
+  }
+  .cozy-modal {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 22px 22px 16px 16px;
+    padding: 22px 16px 16px;
+  }
+  .cozy-btn { min-height: 48px; font-size: 15px; }
+  .cozy-ad-watch { padding: 12px; }
+  .cozy-ad-watch-card { width: 100%; }
+
+  /* Boards fill phone width */
+  .zen-blocks-stage,
+  .zen-blocks-grid,
+  .voxel-stage,
+  .cat-stage,
+  .cat-board,
+  .bus-stage,
+  .bus-lot,
+  .sand-stage,
+  .sudoku-board,
+  .sudoku-nums,
+  .voxel-grid,
+  .voxel-snack-burger,
+  .voxel-active-line {
+    width: 100%;
+    max-width: 100%;
+  }
+  .zen-blocks-grid { gap: 2px; padding: 10px; }
+  .zen-piece-cell { width: clamp(18px, 5.2vw, 24px); height: clamp(18px, 5.2vw, 24px); }
+  .zen-score-big { font-size: clamp(1.8rem, 10vw, 2.6rem); }
+  .zen-vibe { font-size: clamp(1.15rem, 5.5vw, 1.5rem); }
+
+  .cat-cell {
+    min-height: 48px;
+    font-size: clamp(20px, 6vw, 26px);
+    border-radius: 12px;
+  }
+  .cat-rules { gap: 4px; }
+  .cat-rules span { padding: 7px 10px; font-size: 11px; }
+  .cat-cta { font-size: clamp(1.25rem, 6vw, 1.7rem); }
+
+  .bus-tile { min-height: 48px; font-size: 12px; }
+  .bus-row { min-height: 48px; }
+  .sand-box { min-height: 64px; font-size: 11px; }
+  .voxel-bot { min-height: 56px; font-size: 16px; border-radius: 14px; }
+  .voxel-turret { font-size: 14px; }
+  .voxel-vibe { font-size: clamp(1.2rem, 6vw, 1.7rem); }
+
+  .lantern-sudoku-board .sudoku-board { width: 100%; }
+  .lantern-sudoku-board .sudoku-cell {
+    min-height: 36px;
+    font-size: clamp(14px, 4.2vw, 17px);
+  }
+  .sudoku-nums { width: 100%; gap: 4px; }
+  .sudoku-nums button,
+  .lantern-sudoku-board .sudoku-nums button.sudoku-num {
+    min-height: 44px;
+    font-size: 16px;
+    border-radius: 10px;
+  }
+
+  .game-canvas,
+  .carnival-board .game-canvas.carnival-canvas,
+  .calm-beads-board .calm-beads-canvas {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .game-status {
+    font-size: 13px;
+    line-height: 1.35;
+    text-align: center;
+    padding: 0 4px;
+  }
+}
+
+@media (max-width: 380px) {
+  .game-shell { padding-inline: 8px; }
+  .game-stage-wrap { padding: 8px 6px 12px; }
+  .cozy-item-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+  .zen-piece { padding: 8px; }
+  .cat-rules span { font-size: 10px; padding: 6px 8px; }
+  .bus-tile { font-size: 11px; min-height: 44px; }
+}
+
+@media (max-width: 680px) and (orientation: landscape) {
+  .game-shell > .game-header .lead,
+  .game-shell > .game-header .game-trait-row,
+  .game-shell > .game-header .game-controls-line { display: none; }
+  .game-stage-wrap { margin-bottom: 12px; }
+  .game-canvas { max-height: 70vh; width: auto; max-width: 100%; margin-inline: auto; }
+}

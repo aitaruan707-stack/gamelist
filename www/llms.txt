@@ -6,7 +6,7 @@ Contact: aitaruan707@gmail.com
 Publisher ads.txt: google.com, pub-2912341234436825, DIRECT, f08c47fec0942fa0
 
 ## Playable games
-- [Relaxing Block Puzzle](https://www.zupilo.net/games/cozy-blocks.html): Play a free relaxing block puzzle online: place glossy candy pieces on a deep-navy 10×10 board, clear glowing rows and columns, earn coins, and optionally double rewards with a calm thank-you moment.
+- [Relaxing Block Puzzle](https://www.zupilo.net/games/cozy-blocks.html): Play a free relaxing block puzzle online: place glossy candy pieces on a deep-navy 8×8 board, clear glowing rows and columns, earn coins, and optionally double rewards with a calm thank-you moment—tuned for phone screens.
 - [Color Bus Escape](https://www.zupilo.net/games/bus-parade.html): Free online color bus escape: slide vans by their arrows, clear the parking jam, and board rainbow passengers waiting above—satisfying traffic logic with healing reward doubles.
 - [Fill Every Box](https://www.zupilo.net/games/sand-boxes.html): ASMR sand fill puzzle online: pour layered particles into matching boxes until every tray hits 100%, then claim coins or watch to double—calm, tactile, browser-ready.
 - [Find the Cats](https://www.zupilo.net/games/pastel-cats.html): Find the cats puzzle online: place tuxedo cats on a pastel 5×5 board with gentle rules—one per row and column, never adjacent—then enjoy soft praise and optional reward doubles.
