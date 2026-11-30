@@ -1,6 +1,7 @@
 """Check editorial navigation, original explainers and retired game URLs."""
 import argparse
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
@@ -189,11 +190,10 @@ def check_carousel(browser, url, errors):
 
 
 def check_games(browser, url, errors):
-    """Verify games catalog, filtering and live interactions across all 10 games."""
+    """Verify games catalog, filtering and live boards across all 8 cozy H5 games."""
     slugs = [
-        'color-flask-sort', 'zero-oh-no', 'binary-balance', 'garden-nonogram',
-        'untangle-lines', 'crystal-match', 'flood-color', 'block-drop',
-        'slide-fifteen', 'merge-2048'
+        'cozy-blocks', 'bus-parade', 'sand-boxes', 'pastel-cats',
+        'carnival-cannon', 'calm-beads', 'lantern-sudoku', 'voxel-feast'
     ]
     context = browser.new_context(viewport={'width': 1440, 'height': 960})
     context.route('https://**/*', lambda route: route.continue_() if urlparse(route.request.url).hostname == urlparse(url).hostname else route.abort())
@@ -204,11 +204,16 @@ def check_games(browser, url, errors):
 
     resp = page.goto(url.rstrip('/') + '/games.html', wait_until='networkidle')
     assert resp.status == 200
-    expect(page.locator('#game-catalog .game-card')).to_have_count(10)
-    page.get_by_role('button', name='Logic grid (3)').click()
-    expect(page.locator('#game-catalog .game-card:visible')).to_have_count(3)
-    page.get_by_role('button', name='All games (10)').click()
-    expect(page.locator('#game-catalog .game-card:visible')).to_have_count(10)
+    expect(page.locator('#game-catalog .game-card')).to_have_count(8)
+    page.get_by_role('button', name=re.compile(r'^All games \(8\)')).click()
+    expect(page.locator('#game-catalog .game-card:visible')).to_have_count(8)
+    # Click first non-all filter pill if present
+    pills = page.locator('.game-filter-pills .filter-pill:not([data-game-filter="all"])')
+    if pills.count() > 0:
+        pills.first.click()
+        expect(page.locator('#game-catalog .game-card:visible')).to_have_count(1, timeout=5000)
+        page.get_by_role('button', name=re.compile(r'^All games \(8\)')).click()
+        expect(page.locator('#game-catalog .game-card:visible')).to_have_count(8)
 
     for slug in slugs:
         for width in [390, 1440]:
@@ -216,38 +221,30 @@ def check_games(browser, url, errors):
             res = page.goto(f'{url.rstrip("/")}/games/{slug}.html', wait_until='networkidle')
             assert res.status == 200, (slug, width, res.status)
             expect(page.locator('[data-game-board]')).to_be_visible()
+            expect(page.locator('.cozy-wallet-chip')).to_be_visible()
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), (slug, width, 'overflow')
             if width == 1440:
-                if slug == 'color-flask-sort':
-                    page.locator('.flask-btn').first.click()
-                    expect(page.locator('.game-status')).to_contain_text('Holding')
-                elif slug in ('zero-oh-no', 'binary-balance'):
-                    page.get_by_role('button', name='Hint', exact=True).click()
-                    expect(page.locator('.game-status')).to_contain_text('Hint')
-                elif slug == 'garden-nonogram':
-                    page.locator('.nono-cell').first.click()
-                    expect(page.locator('.game-status')).to_contain_text('Row 1')
-                elif slug == 'untangle-lines':
-                    page.get_by_role('button', name='Hint', exact=True).click()
-                    expect(page.locator('.game-status')).to_contain_text('Hint')
-                elif slug == 'crystal-match':
-                    page.get_by_role('button', name='Hint', exact=True).click()
-                    expect(page.locator('.game-status')).to_contain_text('Hint')
-                elif slug == 'flood-color':
-                    page.locator('.flood-swatch:not([disabled])').first.click()
-                    expect(page.locator('.game-status')).to_contain_text('Flooded')
-                elif slug == 'block-drop':
-                    page.get_by_role('button', name='Rotate piece', exact=True).click()
-                    page.get_by_role('button', name='Hard drop', exact=True).click()
-                elif slug == 'slide-fifteen':
-                    page.get_by_role('button', name='Hint', exact=True).click()
-                    expect(page.locator('.game-status')).to_contain_text('Hint')
-                elif slug == 'merge-2048':
-                    page.get_by_role('button', name='Slide left', exact=True).click()
-                    page.get_by_role('button', name='Slide down', exact=True).click()
-                if slug in ('color-flask-sort', 'garden-nonogram', 'untangle-lines', 'block-drop', 'merge-2048'):
+                if slug == 'cozy-blocks':
+                    page.get_by_role('button', name='New bag', exact=True).click()
+                elif slug == 'bus-parade':
+                    page.get_by_role('button', name='Reset lot', exact=True).click()
+                elif slug == 'sand-boxes':
+                    page.get_by_role('button', name=re.compile(r'Pour|Pause')).click()
+                elif slug == 'pastel-cats':
+                    page.locator('.cat-cell').first.click(timeout=3000)
+                elif slug == 'carnival-cannon':
+                    page.get_by_role('button', name='Reset tower', exact=True).click()
+                elif slug == 'calm-beads':
+                    page.get_by_role('button', name='Drop bead', exact=True).click()
+                elif slug == 'lantern-sudoku':
+                    page.get_by_role('button', name=re.compile(r'Notes')).click()
+                elif slug == 'voxel-feast':
+                    page.get_by_role('button', name='Reset', exact=True).click()
+                expect(page.locator('.cozy-wallet-chip')).to_be_visible()
+                expect(page.locator('.cozy-item-bar')).to_be_visible()
+                if slug in ('cozy-blocks', 'bus-parade', 'lantern-sudoku', 'voxel-feast'):
                     page.screenshot(path=str(shots / f'game-{slug}-desktop.png'), animations='disabled')
-            elif width == 390 and slug in ('color-flask-sort', 'garden-nonogram', 'merge-2048'):
+            elif width == 390 and slug in ('cozy-blocks', 'pastel-cats', 'lantern-sudoku'):
                 page.screenshot(path=str(shots / f'game-{slug}-mobile.png'), animations='disabled')
     page.set_viewport_size({'width': 1440, 'height': 960})
     page.goto(url.rstrip('/') + '/games.html', wait_until='networkidle')
@@ -360,5 +357,5 @@ with sync_playwright() as pw:
         check_games(webkit, args.url, errors)
         assert not errors, errors
         webkit.close()
-        print('WebKit pass completed for explainers and all 10 games.')
-    print('Passed responsive navigation, searchable guides, article flow, related reading, retired game 404s, carousel controls, three original explainers and all 10 playable games.')
+        print('WebKit pass completed for explainers and all 8 cozy games.')
+    print('Passed responsive navigation, searchable guides, article flow, related reading, retired game 404s, carousel controls, three original explainers and all 8 cozy H5 games.')

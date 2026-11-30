@@ -6,16 +6,14 @@ Contact: aitaruan707@gmail.com
 Publisher ads.txt: google.com, pub-2912341234436825, DIRECT, f08c47fec0942fa0
 
 ## Playable games
-- [Color Flask Sort](https://www.zupilo.net/games/color-flask-sort.html): Pour matching layers between glass flasks using one spare space at a time across 24 solvable boards.
-- [0h n0 Line Sight](https://www.zupilo.net/games/zero-oh-no.html): Deduce blue dots and red walls on a clean grid so every numbered tile sees the exact count in four directions.
-- [0h h1 Binary Balance](https://www.zupilo.net/games/binary-balance.html): Fill every square with lavender or gold tiles using three crisp rules: no triples, equal counts, and unique lines.
-- [Garden Nonogram](https://www.zupilo.net/games/garden-nonogram.html): Reveal 15 handcrafted lantern-garden pixel pictures by following row and column run-length clues.
-- [Untangle Lines](https://www.zupilo.net/games/untangle-lines.html): Drag glowing vertices across the canvas until zero connecting lines cross each other across 10 planar graphs.
-- [Crystal Move Match](https://www.zupilo.net/games/crystal-match.html): Meet crystal collection targets on a 6×6 board under strict move budgets, without timers or randomness stress.
-- [Flood Garden](https://www.zupilo.net/games/flood-color.html): Expand a single connected territory from the top-left corner to flood the whole garden within the move cap.
-- [Block Drop](https://www.zupilo.net/games/block-drop.html): Place seven classic polyomino shapes on a 10×20 well with ghost previews, hold slot, and crisp touch controls.
-- [15-Tile Slide](https://www.zupilo.net/games/slide-fifteen.html): Reorder numbered tiles in 3×3, 4×4, and 5×5 frames shuffled solely via legal slides so every board is 100% solvable.
-- [2048 Lantern Merge](https://www.zupilo.net/games/merge-2048.html): Slide and merge matching power-of-two tiles on a 4×4 board with 10-step Undo and smooth touch/keyboard play.
+- [Cozy Blocks](https://www.zupilo.net/games/cozy-blocks.html): Place colorful blocks on an 8×8 board, clear full lines, and collect coins with optional thank-you doubles after every warm clear.
+- [Bus Parade](https://www.zupilo.net/games/bus-parade.html): Slide colorful buses in arrow directions to free the exit lane and seat matching passengers waiting above—satisfying escapes with cozy rewards.
+- [Sand Boxes](https://www.zupilo.net/games/sand-boxes.html): Drag colorful boxes under a sand reservoir and fill each one to 100% with matching particles—an ASMR-like pour loop with healing settlement doubles.
+- [Pastel Cats](https://www.zupilo.net/games/pastel-cats.html): Place tuxedo cats on a pastel 5×5 grid following gentle rules—one per color, one per row/column, never adjacent—then celebrate with soft rewards.
+- [Carnival Cannon](https://www.zupilo.net/games/carnival-cannon.html): Angle a cheerful carnival cannon and knock colorful toy stacks off the platform—juicy impacts, kind difficulty ramps, and glowing coin doubles.
+- [Calm Beads](https://www.zupilo.net/games/calm-beads.html): Tap to release glossy star beads into a peg field and guide them into cozy catchers—pure tactile calm with optional reward doubles.
+- [Lantern Sudoku](https://www.zupilo.net/games/lantern-sudoku.html): Play classic 9×9 Sudoku with lantern-garden highlighting, notes, gentle mistake limits, and healing reward moments between boards.
+- [Voxel Feast](https://www.zupilo.net/games/voxel-feast.html): Merge matching turret bots on a cozy grid, auto-fire into voxel snacks above, and grow your feast with healing reward pops and settlement doubles.
 
 ## Guide collections
 - [All guides](https://www.zupilo.net/guides.html)

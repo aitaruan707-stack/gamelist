@@ -1,0 +1,130 @@
+import { makeElement, playTone } from './shared.mjs';
+import { bootCozyGame } from './cozy-kit.mjs';
+
+const PALETTE = ['#ef4444', '#eab308', '#22c55e', '#3b82f6', '#a855f7', '#f97316'];
+const ARROWS = ['→', '←', '↑', '↓'];
+const DIR = { '→': [0, 1], '←': [0, -1], '↑': [-1, 0], '↓': [1, 0] };
+
+function makeLevel(level) {
+  const count = Math.min(8, 4 + Math.floor(level / 3));
+  const occupied = new Set();
+  const buses = [];
+  while (buses.length < count) {
+    const r = Math.floor(Math.random() * 4);
+    const c = Math.floor(Math.random() * 4);
+    const key = `${r},${c}`;
+    if (occupied.has(key)) continue;
+    occupied.add(key);
+    const color = PALETTE[buses.length % PALETTE.length];
+    buses.push({
+      id: buses.length,
+      r, c,
+      color,
+      arrow: ARROWS[(buses.length + level) % 4]
+    });
+  }
+  const need = Math.min(4, buses.length);
+  const queue = buses.slice(0, need).map(b => ({ id: b.id, color: b.color }));
+  return { buses, queue, exits: 0, need };
+}
+
+const root = document.getElementById('game-root');
+if (root) {
+  let state = makeLevel(1);
+  const cozy = bootCozyGame(root, {
+    gameId: 'bus-parade',
+    title: 'Bus Parade',
+    stats: [
+      { id: 'level', label: 'Level', value: '1' },
+      { id: 'boarded', label: 'Boarded', value: '0' },
+      { id: 'left', label: 'Buses', value: '0' }
+    ],
+    controls: [{ id: 'reset', label: 'Reset lot', onClick: () => startLevel(cozy.level) }]
+  });
+  const handlers = {
+    hint: () => {
+      const next = state.queue[0];
+      if (!next) return;
+      cozy.ui.setStatus(`Hint: slide the ${next.color} bus with matching queue color.`);
+    },
+    shuffle: () => startLevel(cozy.level),
+    continue: () => startLevel(cozy.level)
+  };
+  cozy.refreshItems(handlers);
+
+  function startLevel(level) {
+    cozy.setLevel(level);
+    state = makeLevel(level);
+    cozy.armBoosterOffers(handlers);
+    cozy.refreshItems(handlers);
+    cozy.ui.setStatus(`Level ${level}: free buses for the boarding colors.`);
+    render();
+  }
+
+  function slide(bus) {
+    const [dr, dc] = DIR[bus.arrow];
+    let guard = 0;
+    while (guard++ < 8) {
+      const nr = bus.r + dr;
+      const nc = bus.c + dc;
+      if (nr < 0 || nr > 3 || nc < 0 || nc > 3) {
+        // try exit
+        if (state.queue[0]?.id === bus.id) {
+          state.buses = state.buses.filter(b => b.id !== bus.id);
+          state.queue.shift();
+          state.exits += 1;
+          playTone('match');
+          cozy.ui.floatText('Boarded!', 'good');
+          cozy.ui.burst(undefined, undefined, bus.color, 14);
+          if (state.exits >= state.need) {
+            cozy.completeLevel({ baseCoins: 60 + cozy.level * 6, handlers }).then(startLevel);
+            return;
+          }
+        } else {
+          playTone('bad');
+          cozy.ui.setStatus('That bus is not next in the color queue.');
+        }
+        render();
+        return;
+      }
+      if (state.buses.some(b => b.r === nr && b.c === nc)) break;
+      bus.r = nr;
+      bus.c = nc;
+    }
+    playTone('tap');
+    render();
+  }
+
+  function render() {
+    cozy.ui.setStat('level', cozy.level);
+    cozy.ui.setStat('boarded', `${state.exits}/${state.need}`);
+    cozy.ui.setStat('left', state.buses.length);
+    cozy.ui.board.innerHTML = '';
+    const lot = makeElement('div', { class: 'bus-lot' });
+    lot.append(makeElement('div', { class: 'bus-queue', 'aria-label': 'Queue' },
+      state.queue.map(q => makeElement('span', { style: `background:${q.color}`, text: '☺' }))
+    ));
+    for (let r = 0; r < 4; r++) {
+      const row = makeElement('div', { class: 'bus-row' });
+      for (let c = 0; c < 4; c++) {
+        const bus = state.buses.find(b => b.r === r && b.c === c);
+        if (!bus) {
+          row.append(makeElement('button', { type: 'button', class: 'bus-tile is-empty', disabled: true, text: 'P' }));
+        } else {
+          row.append(makeElement('button', {
+            type: 'button',
+            class: 'bus-tile',
+            style: `background:${bus.color}`,
+            text: bus.arrow,
+            'aria-label': `Bus facing ${bus.arrow}`,
+            onClick: () => slide(bus)
+          }));
+        }
+      }
+      lot.append(row);
+    }
+    cozy.ui.board.append(lot);
+  }
+
+  startLevel(cozy.level);
+}

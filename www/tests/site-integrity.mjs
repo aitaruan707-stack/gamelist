@@ -16,7 +16,7 @@ const evidenceCovers = { 'sorting-puzzles': 'sorting', 'browser-game-save-data':
 const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const countWords = text => text.trim().split(/\s+/).filter(Boolean).length;
 assert.deepEqual(Object.keys(EVIDENCE).sort(), evidenceSlugs.toSorted(), 'Three original explainers remain published');
-assert.equal(GAMES.length, 10, 'Ten playable puzzle games published');
+assert.equal(GAMES.length, 8, 'Eight cozy casual H5 games published');
 assert.equal(new Set(urls).size, articles.length + GAMES.length + 13);
 assert.ok(read('robots.txt').includes(origin + '/sitemap.xml'));
 assert.equal(read('ads.txt').trim(), `google.com, ${site.publisher.slice(3)}, DIRECT, f08c47fec0942fa0`);
