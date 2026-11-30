@@ -177,7 +177,27 @@ export function createGameFrame(root, { title, controls = [], stats = [] }) {
   const footerControls = makeElement('div', { class: 'game-subcontrols' });
 
   stageChrome.append(hud, actions, banner, boardShell, footerControls, status);
-  root.append(stageChrome);
+
+  /* Real-phone presentation: portrait handset frame around every cozy board. */
+  const phone = makeElement('div', {
+    class: 'phone-device',
+    role: 'presentation'
+  });
+  const phoneBezel = makeElement('div', { class: 'phone-bezel' });
+  const phoneScreen = makeElement('div', { class: 'phone-screen' });
+  const phoneNotch = makeElement('div', { class: 'phone-notch', 'aria-hidden': 'true' }, [
+    makeElement('span', { class: 'phone-speaker' }),
+    makeElement('span', { class: 'phone-camera' })
+  ]);
+  const phoneHome = makeElement('div', { class: 'phone-home', 'aria-hidden': 'true' });
+  const phoneSideBtn = makeElement('span', { class: 'phone-btn phone-btn-power', 'aria-hidden': 'true' });
+  const phoneVolUp = makeElement('span', { class: 'phone-btn phone-btn-vol-up', 'aria-hidden': 'true' });
+  const phoneVolDown = makeElement('span', { class: 'phone-btn phone-btn-vol-down', 'aria-hidden': 'true' });
+  phoneScreen.append(phoneNotch, stageChrome, phoneHome);
+  phoneBezel.append(phoneScreen);
+  phone.append(phoneBezel, phoneSideBtn, phoneVolUp, phoneVolDown);
+  root.append(phone);
+  root.classList.add('has-phone-frame');
 
   function burst(x, y, color = '#c4b5fd', count = 14) {
     if (prefersReducedMotion()) return;

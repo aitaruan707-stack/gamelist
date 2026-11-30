@@ -257,6 +257,144 @@
     linear-gradient(155deg, #f8effc, #fff5ef 65%, #fceef6);
   box-shadow: inset 0 2px 0 #ffffff, 0 16px 36px #5e30801a;
 }
+.game-stage-wrap.is-phone-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 520px;
+  padding: 18px 14px 28px;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 18%, #c4b5fd55, transparent 55%),
+    linear-gradient(165deg, #1e1b4b 0%, #312e81 42%, #4c1d95 100%);
+  border-color: #5b21b688;
+  box-shadow: inset 0 1px 0 #ffffff22, 0 24px 48px #1e1b4b44;
+}
+.game-stage-wrap.is-phone-stage .game-stage-label { color: #e9d5ff; width: 100%; max-width: 390px; }
+
+/* —— Real phone handset frame —— */
+.phone-device {
+  --phone-w: min(100%, 390px);
+  position: relative;
+  width: var(--phone-w);
+  margin-inline: auto;
+  filter: drop-shadow(0 28px 40px #0f172a66);
+}
+.phone-bezel {
+  position: relative;
+  border-radius: 42px;
+  padding: 11px;
+  background:
+    linear-gradient(145deg, #3f3f46 0%, #18181b 38%, #09090b 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff33,
+    inset 0 -2px 4px #00000088,
+    0 0 0 1px #000;
+}
+.phone-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 32px;
+  overflow: hidden;
+  min-height: min(78vh, 720px);
+  max-height: 780px;
+  background: linear-gradient(180deg, #faf5ff, #fdf4ff 55%, #fff7ed);
+  box-shadow: inset 0 0 0 1px #ffffff22;
+}
+.phone-notch {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 118px;
+  height: 28px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #09090b;
+  box-shadow: inset 0 0 0 1px #27272a;
+}
+.phone-speaker {
+  width: 42px;
+  height: 5px;
+  border-radius: 999px;
+  background: #27272a;
+}
+.phone-camera {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #93c5fd, #1e3a8a 55%, #0f172a);
+  box-shadow: 0 0 0 2px #18181b;
+}
+.phone-home {
+  flex: 0 0 auto;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  padding-bottom: 6px;
+}
+.phone-home::after {
+  content: '';
+  width: 118px;
+  height: 4px;
+  border-radius: 999px;
+  background: #0f172a55;
+}
+.phone-btn {
+  position: absolute;
+  right: -3px;
+  width: 3px;
+  border-radius: 2px 0 0 2px;
+  background: #27272a;
+  box-shadow: inset 0 0 0 1px #52525b;
+}
+.phone-btn-power { top: 120px; height: 56px; }
+.phone-btn-vol-up { left: -3px; right: auto; top: 110px; height: 36px; border-radius: 0 2px 2px 0; }
+.phone-btn-vol-down { left: -3px; right: auto; top: 156px; height: 36px; border-radius: 0 2px 2px 0; }
+
+.has-phone-frame .game-chrome {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+  padding: 36px 10px 8px;
+  gap: 10px;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.has-phone-frame .game-board-surface {
+  width: 100%;
+  max-width: 100%;
+}
+.has-phone-frame .theme-zen-blocks .game-chrome,
+.has-phone-frame .theme-voxel-feast .game-chrome,
+.has-phone-frame .theme-pastel-cats .game-chrome {
+  width: 100% !important;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 36px 8px 8px;
+}
+
+/* Sudoku fills the phone like a native puzzle app */
+.has-phone-frame .lantern-sudoku-board .sudoku-board {
+  width: 100%;
+  max-width: 100%;
+}
+.has-phone-frame .sudoku-nums {
+  width: 100%;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 4px;
+}
+.has-phone-frame .sudoku-nums button {
+  min-height: 40px;
+  border-radius: 10px;
+}
 .game-stage-label {
   display: flex;
   justify-content: space-between;
@@ -1890,7 +2028,23 @@ html { -webkit-text-size-adjust: 100%; }
     padding: 10px 8px 14px;
     border-radius: 16px;
   }
+  .game-stage-wrap.is-phone-stage {
+    max-width: 100%;
+    padding: 12px 8px 18px;
+    background: linear-gradient(165deg, #1e1b4b, #4c1d95);
+  }
   .game-stage-label { font-size: 10px; margin-bottom: 8px; }
+
+  .phone-device { width: min(100%, 420px); filter: drop-shadow(0 16px 28px #0f172a55); }
+  .phone-bezel { border-radius: 36px; padding: 8px; }
+  .phone-screen {
+    border-radius: 28px;
+    min-height: min(82vh, 760px);
+    max-height: none;
+  }
+  .phone-notch { width: 104px; height: 24px; top: 6px; }
+  .has-phone-frame .game-chrome { padding: 32px 8px 6px; gap: 8px; }
+  .phone-btn { display: none; }
 
   .game-chrome {
     width: 100% !important;

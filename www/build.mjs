@@ -395,8 +395,8 @@ for (const game of GAMES) {
     <p class="game-jump"><a href="#game-stage">Jump to the board</a> · <a href="#how-to-play">How to play</a> · <a href="#worked-moment">Worked moment</a></p>
   </header>
 
-  <section class="game-stage-wrap" id="game-stage" aria-label="${e(game.title)} playable board">
-    <div class="game-stage-label"><span>Playable board</span><span>No download · Local save</span></div>
+  <section class="game-stage-wrap is-phone-stage" id="game-stage" aria-label="${e(game.title)} playable board">
+    <div class="game-stage-label"><span>Phone play</span><span>Portrait · Touch-first · Local save</span></div>
     <div id="game-root" class="game-root" data-game="${e(game.slug)}">
       <div class="game-loading">
         <p>Loading ${e(game.title)}…</p>
