@@ -38,8 +38,30 @@ function puffDust(btn) {
   }, 520);
 }
 
+function stickFigure(color) {
+  return makeElement('span', {
+    class: 'bus-stick',
+    style: `--stick:${color}`,
+    'aria-hidden': 'true',
+    html: '<i class="bus-stick-head"></i><i class="bus-stick-body"></i><i class="bus-stick-legs"></i>'
+  });
+}
+
+function busFace(bus) {
+  return makeElement('span', {
+    class: 'bus-face',
+    'aria-hidden': 'true',
+    html: `
+      <span class="bus-windshield"></span>
+      <span class="bus-arrow">${bus.arrow}</span>
+      <span class="bus-wheels"><i></i><i></i></span>
+    `
+  });
+}
+
 const root = document.getElementById('game-root');
 if (root) {
+  root.classList.add('theme-bus-parade');
   let state = makeLevel(1);
   const cozy = bootCozyGame(root, {
     gameId: 'bus-parade',
@@ -55,7 +77,7 @@ if (root) {
     hint: () => {
       const next = state.queue[0];
       if (!next) return;
-      cozy.ui.setStatus(`Hint: slide the ${next.color} bus with matching queue color.`);
+      cozy.ui.setStatus(`Hint: slide the matching color bus for the front of the queue.`);
     },
     shuffle: () => startLevel(cozy.level),
     continue: () => startLevel(cozy.level)
@@ -116,13 +138,16 @@ if (root) {
     cozy.ui.board.innerHTML = '';
     const stage = makeElement('div', { class: 'bus-stage' });
 
+    stage.append(makeElement('p', { class: 'bus-banner', text: 'COLOR BUS ESCAPE' }));
+
     const queueBar = makeElement('div', { class: 'bus-queue', 'aria-label': 'Color queue' });
-    state.queue.forEach((q) => {
-      queueBar.append(makeElement('span', {
-        class: 'bus-queue-dot',
-        style: `background:${q.color}`,
+    state.queue.forEach((q, i) => {
+      const chip = makeElement('span', {
+        class: `bus-queue-chip${i === 0 ? ' is-next' : ''}`,
         title: 'Next boarding color'
-      }));
+      });
+      chip.append(stickFigure(q.color));
+      queueBar.append(chip);
     });
     stage.append(queueBar);
 
@@ -142,15 +167,20 @@ if (root) {
       for (let c = 0; c < 4; c++) {
         const bus = state.buses.find(b => b.r === r && b.c === c);
         if (!bus) {
-          row.append(makeElement('button', { type: 'button', class: 'bus-tile is-empty', disabled: true, text: 'P' }));
+          row.append(makeElement('button', {
+            type: 'button',
+            class: 'bus-tile is-empty',
+            disabled: true,
+            html: '<span class="bus-pad">P</span>'
+          }));
         } else {
           const btn = makeElement('button', {
             type: 'button',
-            class: 'bus-tile',
-            style: `background:linear-gradient(165deg, color-mix(in srgb, ${bus.color} 75%, #fff), ${bus.color})`,
-            text: bus.arrow,
+            class: 'bus-tile is-bus',
+            style: `--bus:${bus.color}`,
             'aria-label': `Bus facing ${bus.arrow}`
           });
+          btn.append(busFace(bus));
           btn.addEventListener('click', () => slide(bus, btn));
           row.append(btn);
         }
@@ -158,6 +188,7 @@ if (root) {
       grid.append(row);
     }
     stage.append(grid);
+    stage.append(makeElement('div', { class: 'bus-shore', 'aria-hidden': 'true' }));
     cozy.ui.board.append(stage);
   }
 

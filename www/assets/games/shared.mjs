@@ -179,6 +179,7 @@ export function createGameFrame(root, { title, controls = [], stats = [] }) {
   stageChrome.append(hud, actions, banner, boardShell, footerControls, status);
 
   /* Real-phone presentation: portrait handset frame around every cozy board. */
+  const phoneScale = makeElement('div', { class: 'phone-scale-wrap' });
   const phone = makeElement('div', {
     class: 'phone-device',
     role: 'presentation'
@@ -196,8 +197,42 @@ export function createGameFrame(root, { title, controls = [], stats = [] }) {
   phoneScreen.append(phoneNotch, stageChrome, phoneHome);
   phoneBezel.append(phoneScreen);
   phone.append(phoneBezel, phoneSideBtn, phoneVolUp, phoneVolDown);
-  root.append(phone);
+  phoneScale.append(phone);
+  root.append(phoneScale);
   root.classList.add('has-phone-frame');
+
+  /* Keep the whole handset (and in-game UI) visible inside the viewport. */
+  const fitPhoneToViewport = () => {
+    phone.style.transform = '';
+    phoneScale.style.height = '';
+    phoneScale.style.width = '';
+    const stage = root.closest('.game-stage-phone') || root;
+    const stageRect = stage.getBoundingClientRect();
+    const availH = Math.max(240, window.innerHeight - stageRect.top - 20);
+    const natural = phone.getBoundingClientRect();
+    if (!natural.height) return;
+    const scale = Math.min(1, availH / natural.height, stageRect.width / Math.max(natural.width, 1));
+    if (scale < 0.999) {
+      const originX = window.matchMedia('(max-width: 680px)').matches ? 'top center' : 'top right';
+      phone.style.transformOrigin = originX;
+      phone.style.transform = `scale(${scale})`;
+      phoneScale.style.height = `${Math.ceil(natural.height * scale)}px`;
+      phoneScale.style.width = `${Math.ceil(natural.width * scale)}px`;
+      if (!window.matchMedia('(max-width: 680px)').matches) {
+        phoneScale.style.marginLeft = 'auto';
+      } else {
+        phoneScale.style.marginInline = 'auto';
+      }
+    }
+  };
+  requestAnimationFrame(() => {
+    fitPhoneToViewport();
+    requestAnimationFrame(fitPhoneToViewport);
+  });
+  window.addEventListener('resize', fitPhoneToViewport, { passive: true });
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => fitPhoneToViewport()).observe(phone);
+  }
 
   function burst(x, y, color = '#c4b5fd', count = 14) {
     if (prefersReducedMotion()) return;

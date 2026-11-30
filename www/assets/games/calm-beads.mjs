@@ -163,7 +163,20 @@ if (root) {
     const h = p.size * 2.1;
     ctx.save();
     ctx.translate(p.x, p.y);
-    ctx.fillStyle = '#1d4ed8';
+    // soft shadow
+    ctx.fillStyle = '#0f172a33';
+    ctx.beginPath();
+    ctx.moveTo(1, -h * 0.55 + 2);
+    ctx.lineTo(p.size + 1, h * 0.45 + 2);
+    ctx.lineTo(-p.size + 1, h * 0.45 + 2);
+    ctx.closePath();
+    ctx.fill();
+
+    const g = ctx.createLinearGradient(-p.size, -h * 0.55, p.size, h * 0.45);
+    g.addColorStop(0, '#93c5fd');
+    g.addColorStop(0.4, '#3b82f6');
+    g.addColorStop(1, '#1e3a8a');
+    ctx.fillStyle = g;
     ctx.beginPath();
     ctx.moveTo(0, -h * 0.55);
     ctx.lineTo(p.size, h * 0.45);
@@ -173,9 +186,17 @@ if (root) {
     ctx.strokeStyle = '#1e3a8a';
     ctx.lineWidth = 1.2;
     ctx.stroke();
-    ctx.fillStyle = '#93c5fd';
+    // glossy tip
+    ctx.fillStyle = '#e0f2fe';
     ctx.beginPath();
-    ctx.arc(0, -h * 0.15, 2.5, 0, Math.PI * 2);
+    ctx.moveTo(0, -h * 0.5);
+    ctx.lineTo(4, -h * 0.1);
+    ctx.lineTo(-4, -h * 0.1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffffffcc';
+    ctx.beginPath();
+    ctx.arc(-2, -h * 0.2, 2.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -184,66 +205,152 @@ if (root) {
     ctx.save();
     ctx.translate(b.x, b.y);
     ctx.rotate(b.spin);
-    const grd = ctx.createRadialGradient(-4, -4, 1, 0, 0, b.r);
-    grd.addColorStop(0, '#fef9c3');
-    grd.addColorStop(0.35, '#facc15');
-    grd.addColorStop(0.7, '#3b82f6');
-    grd.addColorStop(1, '#1d4ed8');
+    // soft ground shadow
+    ctx.fillStyle = '#0f172a22';
+    ctx.beginPath();
+    ctx.ellipse(1, b.r - 1, b.r * 0.85, b.r * 0.35, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const grd = ctx.createRadialGradient(-5, -6, 1, 0, 0, b.r);
+    grd.addColorStop(0, '#fffbeb');
+    grd.addColorStop(0.22, '#fef08a');
+    grd.addColorStop(0.45, '#facc15');
+    grd.addColorStop(0.72, '#3b82f6');
+    grd.addColorStop(1, '#1e3a8a');
     ctx.beginPath();
     ctx.arc(0, 0, b.r, 0, Math.PI * 2);
     ctx.fillStyle = grd;
     ctx.fill();
     ctx.strokeStyle = '#1e40af';
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.4;
     ctx.stroke();
-    ctx.strokeStyle = '#ffffff99';
-    ctx.lineWidth = 3;
+
+    // star ridges
+    ctx.strokeStyle = '#ffffffaa';
+    ctx.lineWidth = 2.4;
     for (let i = -2; i <= 2; i++) {
       ctx.beginPath();
-      ctx.moveTo(-b.r + 2, i * 4);
-      ctx.lineTo(b.r - 2, i * 4);
+      ctx.moveTo(-b.r + 3, i * 3.6);
+      ctx.lineTo(b.r - 3, i * 3.6);
       ctx.stroke();
     }
-    ctx.fillStyle = '#ffffffaa';
+    // specular highlight
+    ctx.fillStyle = '#ffffffdd';
     ctx.beginPath();
-    ctx.ellipse(-5, -6, 4, 2.5, -0.4, 0, Math.PI * 2);
+    ctx.ellipse(-5, -6, 4.5, 2.8, -0.45, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = '#ffffff88';
+    ctx.beginPath();
+    ctx.arc(5, 4, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCup(cup) {
+    // shadow
+    ctx.fillStyle = '#0f172a33';
+    ctx.beginPath();
+    ctx.moveTo(cup.x + 2, cup.y + cup.h + 2);
+    ctx.lineTo(cup.x + 12, cup.y + 2);
+    ctx.lineTo(cup.x + cup.w - 8, cup.y + 2);
+    ctx.lineTo(cup.x + cup.w + 2, cup.y + cup.h + 2);
+    ctx.closePath();
+    ctx.fill();
+
+    const body = ctx.createLinearGradient(cup.x, cup.y, cup.x, cup.y + cup.h);
+    body.addColorStop(0, '#3b82f6');
+    body.addColorStop(0.45, '#1d4ed8');
+    body.addColorStop(1, '#1e3a8a');
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.moveTo(cup.x, cup.y + cup.h);
+    ctx.lineTo(cup.x + 10, cup.y);
+    ctx.lineTo(cup.x + cup.w - 10, cup.y);
+    ctx.lineTo(cup.x + cup.w, cup.y + cup.h);
+    ctx.closePath();
+    ctx.fill();
+
+    // rim shine
+    ctx.strokeStyle = '#93c5fd';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cup.x + 10, cup.y + 1);
+    ctx.lineTo(cup.x + cup.w - 10, cup.y + 1);
+    ctx.stroke();
+
+    // star badge
+    ctx.fillStyle = '#fde68a';
+    ctx.shadowColor = '#facc1588';
+    ctx.shadowBlur = 6;
+    ctx.font = '800 16px Outfit,sans-serif';
+    ctx.fillText('★', cup.x + cup.w / 2 - 7, cup.y + 17);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#fff';
+    ctx.font = '800 11px Outfit,sans-serif';
+    ctx.fillText(String(cup.score), cup.x + cup.w / 2 - 4, cup.y + cup.h - 5);
+  }
+
+  function drawBanner() {
+    const bw = 220, bh = 32, bx = (W - bw) / 2, by = 28;
+    ctx.save();
+    ctx.shadowColor = '#1d4ed866';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 2;
+    const bg = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+    bg.addColorStop(0, '#38bdf8');
+    bg.addColorStop(0.5, '#2563eb');
+    bg.addColorStop(1, '#1d4ed8');
+    ctx.fillStyle = bg;
+    if (ctx.roundRect) {
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 16);
+      ctx.fill();
+    } else ctx.fillRect(bx, by, bw, bh);
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = '#e0f2fe';
+    ctx.lineWidth = 2;
+    if (ctx.roundRect) {
+      ctx.beginPath();
+      ctx.roundRect(bx + 2, by + 2, bw - 4, bh - 4, 14);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#fff';
+    ctx.font = '900 15px Outfit,Impact,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('RELIEVE STRESS!', W / 2, by + bh / 2 + 1);
     ctx.restore();
   }
 
   function draw() {
     ctx.clearRect(0, 0, W, H);
     const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#dbeafe');
-    g.addColorStop(0.55, '#bfdbfe');
+    g.addColorStop(0, '#e0f2fe');
+    g.addColorStop(0.45, '#bfdbfe');
     g.addColorStop(1, '#7dd3fc');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
-    ctx.fillStyle = '#ffffff55';
+    // soft vignette
+    const vig = ctx.createRadialGradient(W / 2, H * 0.42, H * 0.18, W / 2, H * 0.5, H * 0.72);
+    vig.addColorStop(0, 'transparent');
+    vig.addColorStop(0.65, 'transparent');
+    vig.addColorStop(1, '#1e3a8a33');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = '#ffffff66';
     ctx.fillRect(0, H - 56, W, 56);
 
-    for (const cup of cups) {
-      ctx.fillStyle = '#1e3a8a';
-      ctx.beginPath();
-      ctx.moveTo(cup.x, cup.y + cup.h);
-      ctx.lineTo(cup.x + 10, cup.y);
-      ctx.lineTo(cup.x + cup.w - 10, cup.y);
-      ctx.lineTo(cup.x + cup.w, cup.y + cup.h);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#fde68a';
-      ctx.font = '800 14px Outfit,sans-serif';
-      ctx.fillText('★', cup.x + cup.w / 2 - 6, cup.y + 18);
-      ctx.fillStyle = '#fff';
-      ctx.font = '700 11px Outfit,sans-serif';
-      ctx.fillText(String(cup.score), cup.x + cup.w / 2 - 4, cup.y + cup.h - 4);
-    }
+    for (const cup of cups) drawCup(cup);
 
     const meter = Math.min(1, score / scoreGoal());
     ctx.fillStyle = '#e2e8f0';
     ctx.fillRect(24, 12, W - 48, 8);
-    ctx.fillStyle = '#facc15';
+    const meterG = ctx.createLinearGradient(24, 12, 24 + (W - 48) * meter, 12);
+    meterG.addColorStop(0, '#fde68a');
+    meterG.addColorStop(1, '#f59e0b');
+    ctx.fillStyle = meterG;
     ctx.fillRect(24, 12, (W - 48) * meter, 8);
 
     for (const p of pegs) drawPeg(p);
@@ -259,6 +366,7 @@ if (root) {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+    drawBanner();
   }
 
   startLevel(cozy.level);

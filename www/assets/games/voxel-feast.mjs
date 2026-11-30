@@ -160,6 +160,12 @@ if (root) {
     return layers.slice(0, visible);
   }
 
+  function turretHtml(v) {
+    return `<span class="voxel-cannon-glow" aria-hidden="true"></span>`
+      + `<span class="voxel-cannon-icon" aria-hidden="true">⚡</span>`
+      + `<strong class="voxel-cannon-val">${v}</strong>`;
+  }
+
   function render() {
     cozy.ui.setStat('level', cozy.level);
     cozy.ui.setStat('snack', `${Math.round((snackHp / snackMax) * 100)}%`);
@@ -170,21 +176,22 @@ if (root) {
     const snack = makeElement('div', { class: 'voxel-snack-burger', 'aria-label': 'Voxel burger' });
     for (const layer of burgerLayers()) {
       const row = makeElement('div', { class: `voxel-burger-layer is-${layer.name}` });
-      const cubes = Math.max(6, Math.floor(14 * (snackHp / snackMax) + 4));
+      const cubes = Math.max(5, Math.floor(10 * (snackHp / snackMax) + 3));
       for (let i = 0; i < cubes; i++) {
         row.append(makeElement('span', {
-          class: 'voxel-cube',
+          class: 'voxel-cube is-chunky',
           style: `background:${layer.color};animation-delay:${(i % 5) * 0.08}s`
         }));
       }
       snack.append(row);
     }
     if (firing.length) {
-      const beams = makeElement('div', { class: 'voxel-beams', 'aria-hidden': 'true' });
+      const beams = makeElement('div', { class: 'voxel-beams is-strong', 'aria-hidden': 'true' });
       firing.forEach((g, idx) => {
+        const left = 12.5 + (g.i + 0.5) * (100 / COLS);
         beams.append(makeElement('span', {
-          class: 'voxel-beam',
-          style: `left:${18 + idx * 28}%;opacity:${0.55 + (g.v % 10) / 30}`
+          class: 'voxel-beam is-laser',
+          style: `left:${left}%;opacity:${0.75 + (g.v % 10) / 40}`
         }));
       });
       snack.append(beams);
@@ -198,9 +205,9 @@ if (root) {
         continue;
       }
       active.append(makeElement('div', {
-        class: 'voxel-turret is-firing',
-        style: `background:linear-gradient(160deg,#fff7,#0000),${colorFor(v)}`,
-        text: String(v)
+        class: 'voxel-turret is-firing is-cannon',
+        style: `--bot:${colorFor(v)};background:linear-gradient(160deg,#fff8,#0000),${colorFor(v)}`,
+        html: turretHtml(v)
       }));
     }
 
@@ -209,9 +216,9 @@ if (root) {
       const v = grid[i];
       const btn = makeElement('button', {
         type: 'button',
-        class: `voxel-bot${selected === i ? ' is-selected' : ''}${!v ? ' is-empty' : ''}`,
-        style: v ? `background:linear-gradient(145deg,#ffffff55,transparent 40%),${colorFor(v)}` : '',
-        text: v ? String(v) : '',
+        class: `voxel-bot${selected === i ? ' is-selected' : ''}${!v ? ' is-empty' : ' is-cannon'}`,
+        style: v ? `--bot:${colorFor(v)};background:linear-gradient(145deg,#ffffff66,transparent 42%),${colorFor(v)}` : '',
+        html: v ? turretHtml(v) : '',
         'aria-label': v ? `Bot ${v}` : `Empty ${i + 1}`,
         onClick: () => {
           if (!v) {

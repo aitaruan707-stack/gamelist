@@ -10,6 +10,7 @@ const COLORS = [
 
 const root = document.getElementById('game-root');
 if (root) {
+  root.classList.add('theme-sand-boxes');
   let boxes = COLORS.map((c, i) => ({ ...c, fill: 0, id: i }));
   let active = 0;
   let pouring = false;
@@ -31,7 +32,13 @@ if (root) {
     ]
   });
   const handlers = {
-    freeze: () => { pouring = false; if (cozy.ui.actions?.pour) cozy.ui.actions.pour.textContent = 'Pour'; clearInterval(timer); cozy.ui.setStatus('Pause Dew — stream paused.'); render(); },
+    freeze: () => {
+      pouring = false;
+      if (cozy.ui.actions?.pour) cozy.ui.actions.pour.textContent = 'Pour';
+      clearInterval(timer);
+      cozy.ui.setStatus('Pause Dew — stream paused.');
+      render();
+    },
     hint: () => cozy.ui.setStatus(`Hint: place the ${COLORS[layer % 4].name} box under the spout.`),
     continue: () => startLevel(cozy.level)
   };
@@ -48,7 +55,7 @@ if (root) {
     if (cozy.ui.actions?.pour) cozy.ui.actions.pour.textContent = 'Pour';
     cozy.armBoosterOffers(handlers);
     cozy.refreshItems(handlers);
-    cozy.ui.setStatus('Drag the matching box under the glowing sand.');
+    cozy.ui.setStatus('Slide the matching box under the glowing sand.');
     render();
   }
 
@@ -103,11 +110,14 @@ if (root) {
   function render() {
     const done = boxes.filter(b => b.fill >= 100).length;
     const avg = Math.round(boxes.reduce((s, b) => s + b.fill, 0) / 4);
+    const pourColor = COLORS[layer % 4];
     cozy.ui.setStat('level', cozy.level);
     cozy.ui.setStat('fill', `${avg}%`);
     cozy.ui.setStat('done', `${done}/4`);
     cozy.ui.board.innerHTML = '';
     const stage = makeElement('div', { class: `sand-stage sand-tray-frame${pouring ? ' is-pouring' : ''}` });
+
+    stage.append(makeElement('p', { class: 'sand-banner', text: 'FILL EVERY BOX!' }));
 
     const tank = makeElement('div', { class: 'sand-tank' });
     const order = [0, 1, 2, 3].map(i => (layer + i) % 4);
@@ -118,8 +128,19 @@ if (root) {
       }));
     });
 
+    const spout = makeElement('div', {
+      class: 'sand-spout',
+      'aria-hidden': 'true',
+      html: `<span class="sand-spout-rim" style="border-color:${pourColor.hex}"></span>`
+    });
+
     const stream = makeElement('div', { class: 'sand-stream', 'aria-hidden': 'true' });
-    if (pouring) stream.append(makeElement('div', { class: 'sand-stream-core', style: `background:${COLORS[layer % 4].hex}` }));
+    if (pouring) {
+      stream.append(makeElement('div', {
+        class: 'sand-stream-core',
+        style: `background:linear-gradient(180deg, ${pourColor.hex}, color-mix(in srgb, ${pourColor.hex} 40%, #fff))`
+      }));
+    }
 
     const grid5 = makeElement('div', { class: 'sand-grid-5', 'aria-hidden': 'true' });
     for (let i = 0; i < 25; i++) grid5.append(makeElement('div', { class: 'sand-grid-cell' }));
@@ -128,19 +149,23 @@ if (root) {
     boxes.forEach((box, idx) => {
       const btn = makeElement('button', {
         type: 'button',
-        class: `sand-box${active === idx ? ' is-active' : ''}`,
+        class: `sand-box${active === idx ? ' is-active' : ''}${box.fill >= 100 ? ' is-full' : ''}`,
+        style: `--box:${box.hex}`,
         'aria-label': `${box.name} box ${box.fill}%`,
-        text: `${box.fill}%`,
         onClick: () => { active = idx; playTone('tap'); render(); }
       });
-      btn.append(makeElement('div', {
-        class: 'fill',
-        style: `height:${box.fill}%;background:linear-gradient(180deg, color-mix(in srgb, ${box.hex} 65%, #fff), ${box.hex})`
-      }));
+      btn.append(
+        makeElement('div', {
+          class: 'fill',
+          style: `height:${box.fill}%;background:linear-gradient(180deg, color-mix(in srgb, ${box.hex} 65%, #fff), ${box.hex})`
+        }),
+        makeElement('span', { class: 'sand-box-label', text: `${box.fill}%` }),
+        makeElement('span', { class: 'sand-box-rim', 'aria-hidden': 'true' })
+      );
       slots.append(btn);
     });
 
-    stage.append(tank, stream, grid5, slots);
+    stage.append(tank, spout, stream, grid5, slots);
     cozy.ui.board.append(stage);
   }
 
