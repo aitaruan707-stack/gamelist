@@ -25,16 +25,16 @@ function withDepth(game) {
 const GAME_DEFS = [
   {
     slug: 'cozy-blocks',
-    title: 'Cozy Blocks',
-    shortTitle: 'Cozy Blocks',
+    title: 'Relaxing Block Puzzle',
+    shortTitle: 'Block Puzzle',
     category: 'Relaxing puzzle',
-    genre: 'Block',
+    genre: 'Block puzzle',
     motif: 'block',
     accent: '#3b82f6',
-    tagline: 'Drag soft blocks. Clear glowing lines.',
-    traits: ['Drag & drop', 'Line clears', 'Calm juice'],
+    tagline: 'Glossy candy blocks. Satisfying line clears.',
+    traits: ['10×10 board', 'Jewel blocks', 'Relaxing juice'],
     cover: 'puzzle',
-    description: 'Place colorful blocks on an 8×8 board, clear full lines, and collect coins with optional thank-you doubles after every warm clear.',
+    description: 'Play a free relaxing block puzzle online: place glossy candy pieces on a deep-navy 10×10 board, clear glowing rows and columns, earn coins, and optionally double rewards with a calm thank-you moment.',
     controlsSummary: 'Drag a piece onto the board, or tap a piece then tap a valid cell',
     relatedGuides: ['timed-vs-move-limited-puzzles', 'accessible-browser-game-settings'],
     whyIncluded: [
@@ -69,20 +69,20 @@ const GAME_DEFS = [
       'Double settlement on big multi-line clears—those moments feel the most rewarding.'
     ],
     saveNote: 'Board bag, level, coins and items save locally under this origin.',
-    faq: baseFaq('Cozy Blocks')
+    faq: baseFaq('Relaxing Block Puzzle')
   },
   {
     slug: 'bus-parade',
-    title: 'Bus Parade',
-    shortTitle: 'Bus Parade',
-    category: 'Logic escape',
-    genre: 'Traffic',
+    title: 'Color Bus Escape',
+    shortTitle: 'Bus Escape',
+    category: 'Traffic puzzle',
+    genre: 'Parking jam',
     motif: 'flood',
     accent: '#f59e0b',
-    tagline: 'Slide buses out. Match the waiting colors.',
-    traits: ['Arrow slides', 'Color queues', 'Palm breeze'],
+    tagline: 'Unjam colorful buses. Board matching crowds.',
+    traits: ['Arrow slides', 'Color boarding', 'Beach lot'],
     cover: 'puzzle',
-    description: 'Slide colorful buses in arrow directions to free the exit lane and seat matching passengers waiting above—satisfying escapes with cozy rewards.',
+    description: 'Free online color bus escape: slide vans by their arrows, clear the parking jam, and board rainbow passengers waiting above—satisfying traffic logic with healing reward doubles.',
     controlsSummary: 'Tap a bus to slide it along its arrow until blocked',
     relatedGuides: ['plan-a-puzzle-route', 'sorting-puzzles'],
     whyIncluded: [
@@ -116,20 +116,20 @@ const GAME_DEFS = [
       'Leave one empty bay as a turnaround whenever possible.'
     ],
     saveNote: 'Level index and wallet state save locally.',
-    faq: baseFaq('Bus Parade')
+    faq: baseFaq('Color Bus Escape')
   },
   {
     slug: 'sand-boxes',
-    title: 'Sand Boxes',
-    shortTitle: 'Sand Boxes',
+    title: 'Fill Every Box',
+    shortTitle: 'Fill Boxes',
     category: 'ASMR fill',
-    genre: 'Pour',
+    genre: 'Sand pour',
     motif: 'flask',
     accent: '#a855f7',
     tagline: 'Pour glowing sand. Fill every box.',
-    traits: ['Particle pour', 'Percent fills', 'Purple calm'],
+    traits: ['Particle pour', 'Percent fills', 'Satisfying ASMR'],
     cover: 'sorting',
-    description: 'Drag colorful boxes under a sand reservoir and fill each one to 100% with matching particles—an ASMR-like pour loop with healing settlement doubles.',
+    description: 'ASMR sand fill puzzle online: pour layered particles into matching boxes until every tray hits 100%, then claim coins or watch to double—calm, tactile, browser-ready.',
     controlsSummary: 'Drag a box under the stream, or tap a box slot',
     relatedGuides: ['sorting-puzzles', 'browser-game-save-data'],
     whyIncluded: [
@@ -163,20 +163,20 @@ const GAME_DEFS = [
       'Use Freeze if a layer is about to swap before you finish.'
     ],
     saveNote: 'Fill progress and wallet save locally.',
-    faq: baseFaq('Sand Boxes')
+    faq: baseFaq('Fill Every Box')
   },
   {
     slug: 'pastel-cats',
-    title: 'Pastel Cats',
-    shortTitle: 'Pastel Cats',
+    title: 'Find the Cats',
+    shortTitle: 'Find Cats',
     category: 'Cute logic',
-    genre: 'Deduction',
+    genre: 'Cat puzzle',
     motif: 'nonogram',
     accent: '#fb7185',
-    tagline: 'Find every cat. Keep them kind.',
-    traits: ['5×5 pastel grid', 'Logic rules', 'Hearts'],
+    tagline: 'Find the cats. Soft pastel logic.',
+    traits: ['5×5 pastel grid', 'Healing deduction', 'Hearts'],
     cover: 'puzzle',
-    description: 'Place tuxedo cats on a pastel 5×5 grid following gentle rules—one per color, one per row/column, never adjacent—then celebrate with soft rewards.',
+    description: 'Find the cats puzzle online: place tuxedo cats on a pastel 5×5 board with gentle rules—one per row and column, never adjacent—then enjoy soft praise and optional reward doubles.',
     controlsSummary: 'Tap a cell to place or remove a cat',
     relatedGuides: ['plan-a-puzzle-route', 'accessible-browser-game-settings'],
     whyIncluded: [
@@ -210,20 +210,20 @@ const GAME_DEFS = [
       'Never guess early—constraints usually force a unique cell.'
     ],
     saveNote: 'Puzzle index and hearts save locally.',
-    faq: baseFaq('Pastel Cats')
+    faq: baseFaq('Find the Cats')
   },
   {
     slug: 'carnival-cannon',
-    title: 'Carnival Cannon',
-    shortTitle: 'Carnival Cannon',
+    title: 'Carnival Physics Cannon',
+    shortTitle: 'Physics Cannon',
     category: 'Physics play',
-    genre: 'Cannon',
+    genre: 'Knockdown',
     motif: 'untangle',
     accent: '#ef4444',
-    tagline: 'Aim soft shots. Topple toy towers.',
-    traits: ['Real-ish physics', 'Toy blocks', 'Sparks'],
+    tagline: 'Real physics toys. Topple the tower.',
+    traits: ['Arcade physics', 'Toy blocks', 'Spark juice'],
     cover: 'controls',
-    description: 'Angle a cheerful carnival cannon and knock colorful toy stacks off the platform—juicy impacts, kind difficulty ramps, and glowing coin doubles.',
+    description: 'Carnival physics cannon online: aim, fire, and topple colorful toy towers with juicy sparks—satisfying knockdown play plus healing coin doubles in your browser.',
     controlsSummary: 'Drag to aim, release to fire',
     relatedGuides: ['timed-vs-move-limited-puzzles', 'browser-game-lag'],
     whyIncluded: [
@@ -257,20 +257,20 @@ const GAME_DEFS = [
       'Save a strong shot for the last stubborn plank.'
     ],
     saveNote: 'Level and wallet save locally.',
-    faq: baseFaq('Carnival Cannon')
+    faq: baseFaq('Carnival Physics Cannon')
   },
   {
     slug: 'calm-beads',
-    title: 'Calm Beads',
-    shortTitle: 'Calm Beads',
+    title: 'Calm Bead Drop',
+    shortTitle: 'Bead Drop',
     category: 'Stress relief',
-    genre: 'Physics',
+    genre: 'Bead physics',
     motif: 'merge',
     accent: '#2563eb',
-    tagline: 'Nudge shiny beads. Feel the settle.',
-    traits: ['Soft physics', 'Peg fields', 'Relieve stress'],
+    tagline: 'Drop shiny beads. Relieve stress.',
+    traits: ['Soft physics', 'Peg fields', 'ASMR settle'],
     cover: 'controls',
-    description: 'Tap to release glossy star beads into a peg field and guide them into cozy catchers—pure tactile calm with optional reward doubles.',
+    description: 'Free calm bead drop online: release glossy star beads through pegs, catch the settle, and breathe—stress-relief physics with optional thank-you reward doubles.',
     controlsSummary: 'Tap or press Space to drop the next bead',
     relatedGuides: ['accessible-browser-game-settings', 'browser-game-lag'],
     whyIncluded: [
@@ -304,20 +304,20 @@ const GAME_DEFS = [
       'Use Pause Dew if you need to study the peg layout.'
     ],
     saveNote: 'Score bests and wallet save locally.',
-    faq: baseFaq('Calm Beads')
+    faq: baseFaq('Calm Bead Drop')
   },
   {
     slug: 'lantern-sudoku',
-    title: 'Lantern Sudoku',
-    shortTitle: 'Lantern Sudoku',
+    title: 'Classic Lantern Sudoku',
+    shortTitle: 'Sudoku',
     category: 'Classic calm',
     genre: 'Sudoku',
     motif: 'binary',
     accent: '#1d4ed8',
-    tagline: 'Classic nines. Softer light.',
-    traits: ['Notes mode', 'Mistakes 3', 'Hints'],
+    tagline: 'Enjoy classic Sudoku. Soft lantern light.',
+    traits: ['Notes mode', 'Row highlight', 'Hints'],
     cover: 'puzzle',
-    description: 'Play classic 9×9 Sudoku with lantern-garden highlighting, notes, gentle mistake limits, and healing reward moments between boards.',
+    description: 'Play classic Sudoku online free: 9×9 grids with row, column and box highlights, notes, hints, and calm reward doubles between boards—built for focus without noise.',
     controlsSummary: 'Select a cell, then tap 1–9 or use the number row',
     relatedGuides: ['plan-a-puzzle-route', 'keyboard-controls-not-working'],
     whyIncluded: [
@@ -351,20 +351,20 @@ const GAME_DEFS = [
       'Use notes early on hard boards; clean them as you go.'
     ],
     saveNote: 'Board, notes and mistakes save locally.',
-    faq: baseFaq('Lantern Sudoku')
+    faq: baseFaq('Classic Lantern Sudoku')
   },
   {
     slug: 'voxel-feast',
-    title: 'Voxel Feast',
-    shortTitle: 'Voxel Feast',
+    title: 'Voxel Burger Merge',
+    shortTitle: 'Voxel Merge',
     category: 'Merge shooter',
-    genre: 'Arcade',
+    genre: 'Merge defense',
     motif: 'crystal',
     accent: '#eab308',
-    tagline: 'Merge turrets. Nibble voxel snacks.',
-    traits: ['Merge cannons', 'Voxel bites', 'Endless fun'],
+    tagline: 'Merge turrets. Shred voxel snacks.',
+    traits: ['Merge cannons', 'Voxel destroy', 'Endless fun'],
     cover: 'puzzle',
-    description: 'Merge matching turret bots on a cozy grid, auto-fire into voxel snacks above, and grow your feast with healing reward pops and settlement doubles.',
+    description: 'Voxel burger merge shooter online: combine numbered turrets, fire glowing beams into voxel snacks, and clear crumbly cubes—arcade merge fun with cozy reward doubles.',
     controlsSummary: 'Drag bots to merge matches; auto-fire handles the snack',
     relatedGuides: ['timed-vs-move-limited-puzzles', 'sorting-puzzles'],
     whyIncluded: [
@@ -398,7 +398,7 @@ const GAME_DEFS = [
       'Don’t fill every cell—spawns need space.'
     ],
     saveNote: 'Turret grid and wallet save locally.',
-    faq: baseFaq('Voxel Feast')
+    faq: baseFaq('Voxel Burger Merge')
   }
 ];
 
