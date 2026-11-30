@@ -2,7 +2,7 @@ import { makeElement, playTone } from './shared.mjs';
 import { bootCozyGame } from './cozy-kit.mjs';
 
 /** Relaxing Block Puzzle — visual bar: glossy candy blocks on deep navy 10×10. */
-const N = 10;
+const N = 8;
 const PALETTE = [
   { id: 'sky', fill: '#3b9eff', hi: '#9ad0ff', lo: '#1d6fd4' },
   { id: 'orange', fill: '#ff8a3d', hi: '#ffc08a', lo: '#d45a12' },
@@ -219,7 +219,7 @@ if (root) {
     ]);
 
     const ghosts = ghostMap();
-    const board = makeElement('div', { class: 'zen-blocks-grid', 'aria-label': '10 by 10 block board' });
+    const board = makeElement('div', { class: 'zen-blocks-grid', 'aria-label': '8 by 8 block board' });
     for (let r = 0; r < N; r++) {
       for (let c = 0; c < N; c++) {
         const key = `${r},${c}`;

@@ -1333,7 +1333,7 @@
   border: 1px solid #ffffff22;
 }
 .zen-blocks-grid {
-  display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px;
+  display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px;
   width: min(100%, 380px); padding: 14px; border-radius: 18px;
   background: linear-gradient(180deg, #152238, #0a1424);
   box-shadow: inset 0 0 0 2px #ffffff18, inset 0 10px 28px #00000055, 0 16px 32px #02061766;
@@ -1703,3 +1703,101 @@
   box-shadow: inset 0 2px 0 #fef9c3, 0 5px 12px #ca8a0433;
 }
 .voxel-bot.is-selected { outline: 3px solid #fde68a; outline-offset: 2px; }
+
+
+/* —— Voxel Burger Merge (ref) —— */
+.theme-voxel-feast .game-chrome {
+  width: min(100%, 420px); margin-inline: auto; padding: 12px;
+  border-radius: 28px;
+  background: radial-gradient(100% 60% at 50% 0%, #1d4ed8aa, transparent 55%), linear-gradient(180deg, #1e3a8a, #0f172a);
+  box-shadow: 0 20px 40px #02061766;
+}
+.theme-voxel-feast .game-board-shell, .theme-voxel-feast .game-board-surface {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
+}
+.theme-voxel-feast .game-hud { display: none; }
+.theme-voxel-feast .game-status { color: #bfdbfe; }
+.theme-voxel-feast .game-actions { order: 3; }
+.theme-voxel-feast .cozy-item-bar { order: 2; }
+.theme-voxel-feast .game-board-shell { order: 1; }
+.theme-voxel-feast .cozy-wallet-chip { order: 0; }
+.theme-voxel-feast .game-chrome { display: flex; flex-direction: column; }
+.voxel-stage { display: grid; gap: 12px; justify-items: center; width: min(100%, 360px); }
+.voxel-snack-burger {
+  position: relative; width: 100%; min-height: 140px; padding: 12px;
+  display: grid; align-content: center; gap: 4px;
+  border-radius: 20px; background: radial-gradient(circle at 50% 40%, #1e40af88, transparent 70%);
+}
+.voxel-burger-layer { display: flex; justify-content: center; gap: 3px; flex-wrap: wrap; }
+.voxel-cube {
+  width: 14px; height: 14px; border-radius: 3px;
+  box-shadow: inset 1px 1px 0 #fff6, inset -1px -1px 0 #0005, 0 2px 4px #0006;
+  animation: voxel-jitter 1.2s ease-in-out infinite;
+}
+@keyframes voxel-jitter {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+.voxel-beams { position: absolute; inset: auto 0 0 0; height: 70%; pointer-events: none; }
+.voxel-beam {
+  position: absolute; bottom: 0; width: 6px; height: 100%; border-radius: 6px;
+  background: linear-gradient(180deg, #fde68a, #f59e0b00);
+  box-shadow: 0 0 12px #facc15cc; transform: translateX(-50%);
+  animation: beam-pulse .35s ease-in-out infinite alternate;
+}
+@keyframes beam-pulse { from { opacity: .55; } to { opacity: 1; filter: brightness(1.2); } }
+.voxel-active-line { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+.voxel-turret {
+  aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+  font: 800 16px/1 var(--display); color: #1e1b4b;
+  box-shadow: inset 0 3px 0 #fff8, 0 6px 14px #0006; border: 3px solid #fff;
+}
+.voxel-turret.is-empty { background: #0f172a88; border-style: dashed; opacity: .45; }
+.voxel-turret.is-firing { animation: cozy-pulse 1s ease-in-out infinite; }
+.voxel-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+.voxel-bot {
+  aspect-ratio: 1; border: 0; border-radius: 18px; font: 800 18px/1 var(--display); color: #fff;
+  box-shadow: inset 0 2px 0 #ffffff66, 0 6px 14px #00000033;
+}
+.voxel-bot.is-empty { background: #0f172a66; box-shadow: inset 0 0 0 2px #ffffff22; }
+.voxel-bot.is-selected { outline: 3px solid #fde68a; outline-offset: 2px; }
+.voxel-footer { display: flex; align-items: end; justify-content: space-between; width: 100%; gap: 8px; }
+.voxel-mascot { font-size: 42px; filter: drop-shadow(0 6px 8px #0008); }
+.voxel-vibe {
+  margin: 0; font: 800 italic clamp(1.4rem, 6vw, 1.85rem)/1 var(--display); color: #fff;
+  text-shadow: 0 3px 0 #1e3a8a, 0 8px 16px #0008; transform: rotate(-6deg);
+}
+
+/* —— Find the Cats (ref) —— */
+.theme-pastel-cats .game-chrome {
+  width: min(100%, 420px); margin-inline: auto; padding: 10px 12px 16px;
+  border-radius: 28px; background: linear-gradient(180deg, #fffaf5, #fdf2f8 60%, #e0f2fe);
+  box-shadow: 0 16px 36px #fda4af33;
+}
+.theme-pastel-cats .game-hud { display: none; }
+.theme-pastel-cats .game-board-shell, .theme-pastel-cats .game-board-surface {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
+}
+.theme-pastel-cats .game-status { color: #9f1239; }
+.cat-headbar { text-align: center; width: 100%; }
+.cat-level-title { margin: 0 0 8px; font: 800 1.15rem/1 var(--display); color: #7c2d12; }
+.cat-progress-pill {
+  display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 999px;
+  background: #fff; border: 1px solid #fecdd3; box-shadow: 0 4px 12px #fda4af33;
+  font: 800 14px/1 var(--display); color: #16a34a;
+}
+.cat-hearts { color: #ef4444; letter-spacing: 2px; }
+.cat-rules span.is-active { border-color: #fb7185; box-shadow: 0 0 0 2px #fb718533; }
+.cat-foot-hill {
+  width: 100%; margin-top: 8px; padding: 28px 12px 18px; border-radius: 50% 50% 18px 18px / 40% 40% 18px 18px;
+  background:
+    radial-gradient(circle at 22% 18%, #38bdf8 0 10px, transparent 11px),
+    radial-gradient(circle at 78% 18%, #38bdf8 0 10px, transparent 11px),
+    linear-gradient(180deg, #7dd3fc, #38bdf8);
+  text-align: center; box-shadow: inset 0 8px 0 #ffffff33;
+}
+.cat-cta {
+  margin: 0; font: 800 clamp(1.5rem, 6vw, 1.9rem)/1 var(--display); color: #1d4ed8;
+  -webkit-text-stroke: 1px #fff; text-shadow: 0 3px 0 #fff, 0 6px 12px #1e3a8a44;
+}
+.cat-cta-en { margin: 4px 0 0; font: 700 12px/1 var(--display); color: #1e3a8acc; letter-spacing: .08em; text-transform: uppercase; }

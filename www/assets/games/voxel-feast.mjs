@@ -1,247 +1,263 @@
-import { makeElement, playTone, prefersReducedMotion } from './shared.mjs';
+import { makeElement, playTone } from './shared.mjs';
 import { bootCozyGame } from './cozy-kit.mjs';
 
-const COLORS = {
-  10: '#a78bfa', 20: '#f472b6', 25: '#fb923c', 50: '#facc15',
-  100: '#4ade80', 200: '#38bdf8', 400: '#f43f5e'
+/** Voxel Burger Merge — ref: floating voxel burger, laser turrets, merge grid, ENDLESS FUN! */
+const COLS = 4;
+const ROWS = 3;
+const SLOT = COLS * ROWS;
+const BOT_COLORS = {
+  4: '#a78bfa',
+  8: '#fb923c',
+  16: '#4ade80',
+  32: '#38bdf8',
+  44: '#f472b6',
+  50: '#facc15',
+  100: '#f97316',
+  131: '#eab308'
 };
 
-const BURGER_CUBES = [
-  { x: 38, y: 52, w: 18, h: 14, c: '#92400e' },
-  { x: 58, y: 52, w: 18, h: 14, c: '#92400e' },
-  { x: 78, y: 52, w: 18, h: 14, c: '#92400e' },
-  { x: 48, y: 38, w: 38, h: 12, c: '#86efac' },
-  { x: 44, y: 24, w: 46, h: 12, c: '#fbbf24' },
-  { x: 50, y: 10, w: 34, h: 12, c: '#fca5a5' },
-  { x: 58, y: 0, w: 18, h: 10, c: '#fef08a' }
-];
+function colorFor(v) {
+  const keys = Object.keys(BOT_COLORS).map(Number).sort((a, b) => a - b);
+  let c = BOT_COLORS[keys[0]];
+  for (const k of keys) if (v >= k) c = BOT_COLORS[k];
+  return c;
+}
 
 function spawnValue(level) {
-  const pool = level < 5 ? [10, 10, 20] : level < 12 ? [10, 20, 25] : [20, 25, 50];
+  const pool = level < 3 ? [4, 4, 8] : level < 8 ? [4, 8, 16, 50] : [8, 16, 44, 50];
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
 const root = document.getElementById('game-root');
 if (root) {
-  let grid = Array(16).fill(null);
-  let snackHp = 400;
-  let snackMax = 400;
+  root.classList.add('theme-voxel-feast');
+
+  let grid = Array(SLOT).fill(null);
+  let snackHp = 100;
+  let snackMax = 100;
   let selected = null;
-  let fireAcc = 0;
-  let lasers = [];
-  let crumbs = [];
+  let firing = [];
 
   const cozy = bootCozyGame(root, {
     gameId: 'voxel-feast',
-    title: 'Voxel Feast',
+    title: 'Voxel Burger Merge',
     stats: [
       { id: 'level', label: 'Level', value: '1' },
       { id: 'snack', label: 'Snack', value: '100%' },
       { id: 'bots', label: 'Bots', value: '0' }
     ],
-    controls: [
-      { id: 'spawn', label: 'Spawn bot', primary: true, onClick: spawn },
-      { id: 'reset', label: 'Reset', onClick: () => startLevel(cozy.level) }
-    ]
+    controls: [{ id: 'reset', label: 'Reset', onClick: () => startLevel(cozy.level) }]
   });
+
   const handlers = {
     shuffle: () => {
       const vals = grid.filter(Boolean);
-      grid = Array(16).fill(null);
+      for (let i = vals.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [vals[i], vals[j]] = [vals[j], vals[i]];
+      }
+      grid = Array(SLOT).fill(null);
       vals.forEach((v, i) => { grid[i] = v; });
+      playTone('match');
       render();
     },
-    hint: () => cozy.ui.setStatus('Hint: merge two equal numbers near the front row.'),
-    continue: () => { snackHp = Math.min(snackMax, snackHp + 80); render(); }
+    hint: () => cozy.ui.setStatus('Hint: merge two equal numbers, park big guns on the front row.'),
+    magnet: () => {
+      for (let i = 0; i < SLOT; i++) {
+        if (!grid[i]) continue;
+        for (let j = i + 1; j < SLOT; j++) {
+          if (grid[j] === grid[i]) {
+            grid[i] *= 2;
+            grid[j] = null;
+            playTone('win');
+            render();
+            return;
+          }
+        }
+      }
+    },
+    continue: () => {
+      const empty = grid.findIndex((x) => !x);
+      if (empty >= 0) grid[empty] = spawnValue(cozy.level);
+      render();
+    }
   };
   cozy.refreshItems(handlers);
 
-  const stage = makeElement('div', { class: 'voxel-feast-stage' });
-  const snackEl = makeElement('div', { class: 'voxel-snack', 'aria-label': 'Voxel snack' });
-  const laserCanvas = makeElement('canvas', { class: 'voxel-laser-canvas', width: 320, height: 140 });
-  const laserCtx = laserCanvas.getContext('2d');
-  const gridHost = makeElement('div', { class: 'voxel-grid-host' });
-  cozy.ui.board.classList.add('voxel-feast-board');
-  stage.append(snackEl, laserCanvas);
-  cozy.ui.board.append(stage, gridHost);
-
-  function buildBurger() {
-    snackEl.innerHTML = '';
-    snackEl.append(makeElement('p', { class: 'voxel-endless-tag', text: 'ENDLESS FUN' }));
-    const burger = makeElement('div', { class: 'voxel-burger' });
-    const pct = snackHp / snackMax;
-    BURGER_CUBES.forEach((cube, i) => {
-      if (i / BURGER_CUBES.length > pct + 0.12) return;
-      burger.append(makeElement('span', {
-        class: 'voxel-cube',
-        style: `left:${cube.x}px;top:${cube.y}px;width:${cube.w}px;height:${cube.h}px;background:${cube.c}`
-      }));
-    });
-    snackEl.append(burger);
-    for (const crumb of crumbs) {
-      snackEl.append(makeElement('span', {
-        class: 'voxel-crumb',
-        style: `left:${crumb.x}%;top:${crumb.y}%;background:${crumb.c};transform:rotate(${crumb.rot}deg)`
-      }));
-    }
-  }
-
   function startLevel(level) {
     cozy.setLevel(level);
-    grid = Array(16).fill(null);
-    snackMax = 320 + level * 40;
+    snackMax = 90 + level * 35;
     snackHp = snackMax;
+    grid = Array(SLOT).fill(null);
+    for (let i = 0; i < 5; i++) {
+      const idx = Math.floor(Math.random() * SLOT);
+      grid[idx] = spawnValue(level);
+    }
     selected = null;
-    lasers = [];
-    crumbs = Array.from({ length: 8 }, (_, i) => ({
-      x: 15 + (i * 19) % 70, y: 55 + (i * 11) % 35,
-      c: ['#fde68a', '#86efac', '#fca5a5'][i % 3],
-      rot: (i * 37) % 90
-    }));
-    for (let i = 0; i < 4; i++) spawn();
+    firing = [];
     cozy.armBoosterOffers(handlers);
     cozy.refreshItems(handlers);
-    cozy.ui.setStatus('ENDLESS FUN — merge turrets, lasers chip the voxel snack!');
+    cozy.ui.setStatus('Merge matching turrets. Melt the voxel burger!');
     render();
   }
 
-  function spawn() {
-    const empties = grid.map((v, i) => v == null ? i : -1).filter(i => i >= 0);
-    if (!empties.length) {
+  function frontTurrets() {
+    return grid.slice(0, COLS).map((v, i) => (v ? { v, i } : null)).filter(Boolean);
+  }
+
+  function tryMerge(from, to) {
+    if (from === to || grid[from] == null || grid[to] == null) return false;
+    if (grid[from] !== grid[to]) return false;
+    grid[to] = grid[from] * 2;
+    if (grid[to] > 200) grid[to] = 200;
+    grid[from] = null;
+    playTone('match');
+    cozy.ui.floatText(`Merge ${grid[to]}!`, 'combo');
+    return true;
+  }
+
+  function spawnIfNeeded() {
+    if (grid.every(Boolean)) {
       cozy.ui.setStatus('Grid full — merge or continue.');
-      playTone('bad');
       return;
     }
-    const i = empties[Math.floor(Math.random() * empties.length)];
-    grid[i] = spawnValue(cozy.level);
-    playTone('tap');
-    render();
+    const empties = grid.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0);
+    const pick = empties[Math.floor(Math.random() * empties.length)];
+    grid[pick] = spawnValue(cozy.level);
   }
 
-  function dps() {
-    return grid.reduce((s, v) => s + (v || 0) * 0.05, 0);
-  }
-
-  function fireLasers() {
-    lasers = [];
-    const cols = 4;
-    grid.forEach((v, i) => {
-      if (!v) return;
-      const col = i % cols;
-      const row = Math.floor(i / cols);
-      lasers.push({
-        x: 20 + col * 76 + 34,
-        y: 130 - row * 4,
-        power: Math.min(1, v / 100),
-        hue: v >= 50 ? '#fde047' : '#facc15'
-      });
+  function tickFire() {
+    const guns = frontTurrets();
+    if (!guns.length || snackHp <= 0) return;
+    let dmg = 0;
+    firing = guns.map((g) => {
+      dmg += Math.max(1, Math.floor(g.v / 8));
+      return g;
     });
-  }
-
-  function tick() {
-    fireAcc += dps();
-    if (fireAcc >= 1) {
-      const dmg = Math.floor(fireAcc);
-      fireAcc -= dmg;
-      if (dmg > 0 && grid.some(Boolean)) {
-        snackHp = Math.max(0, snackHp - dmg);
-        fireLasers();
-        if (Math.random() < 0.12) playTone('pour');
-        if (!prefersReducedMotion() && dmg > 2) {
-          crumbs.push({
-            x: 20 + Math.random() * 60,
-            y: 20 + Math.random() * 50,
-            c: '#fde68a',
-            rot: Math.random() * 90
-          });
-          if (crumbs.length > 16) crumbs.shift();
-        }
-        if (snackHp <= 0) {
-          playTone('win');
-          cozy.ui.burst(undefined, undefined, '#fde68a', 20);
-          cozy.completeLevel({ baseCoins: 90 + cozy.level * 8, handlers }).then(startLevel);
-          return;
-        }
-        render();
-      }
-    }
-    drawLasers();
-    requestAnimationFrame(tick);
-  }
-
-  function drawLasers() {
-    const w = laserCanvas.width;
-    const h = laserCanvas.height;
-    laserCtx.clearRect(0, 0, w, h);
-    if (prefersReducedMotion()) return;
-    for (const beam of lasers) {
-      const g = laserCtx.createLinearGradient(beam.x, beam.y, beam.x, 8);
-      g.addColorStop(0, beam.hue);
-      g.addColorStop(0.6, '#fff59e88');
-      g.addColorStop(1, 'transparent');
-      laserCtx.strokeStyle = g;
-      laserCtx.lineWidth = 2 + beam.power * 4;
-      laserCtx.beginPath();
-      laserCtx.moveTo(beam.x, beam.y);
-      laserCtx.lineTo(beam.x + (Math.random() - 0.5) * 6, 6);
-      laserCtx.stroke();
-      laserCtx.fillStyle = '#fef08a';
-      laserCtx.beginPath();
-      laserCtx.arc(beam.x, beam.y, 4, 0, Math.PI * 2);
-      laserCtx.fill();
-    }
-    lasers = lasers.map(b => ({ ...b, y: b.y - 0.8 }));
-    lasers = lasers.filter(b => b.y > 20);
-  }
-
-  function clickCell(idx) {
-    if (grid[idx] == null) {
-      if (selected != null) { selected = null; render(); }
+    snackHp = Math.max(0, snackHp - dmg);
+    if (dmg) playTone('tap');
+    if (snackHp <= 0) {
+      playTone('win');
+      cozy.ui.burst(undefined, undefined, '#fde68a', 22);
+      cozy.completeLevel({ baseCoins: 90 + cozy.level * 8, handlers }).then(startLevel);
       return;
-    }
-    if (selected == null) {
-      selected = idx;
-      playTone('tap');
-      render();
-      return;
-    }
-    if (selected === idx) { selected = null; render(); return; }
-    if (grid[selected] === grid[idx]) {
-      const next = grid[selected] * 2;
-      grid[idx] = next;
-      grid[selected] = null;
-      selected = null;
-      playTone('match');
-      cozy.ui.floatText(`Merge ${next}!`, 'combo');
-      spawn();
-    } else {
-      [grid[selected], grid[idx]] = [grid[idx], grid[selected]];
-      selected = null;
-      playTone('drop');
     }
     render();
+  }
+
+  setInterval(tickFire, 900);
+
+  function burgerLayers() {
+    const pct = snackHp / snackMax;
+    const layers = [
+      { name: 'bun-top', color: '#fbbf24' },
+      { name: 'lettuce', color: '#4ade80' },
+      { name: 'tomato', color: '#f87171' },
+      { name: 'patty', color: '#78350f' },
+      { name: 'bun-bot', color: '#f59e0b' }
+    ];
+    const visible = Math.max(1, Math.ceil(layers.length * pct));
+    return layers.slice(0, visible);
   }
 
   function render() {
     cozy.ui.setStat('level', cozy.level);
     cozy.ui.setStat('snack', `${Math.round((snackHp / snackMax) * 100)}%`);
     cozy.ui.setStat('bots', grid.filter(Boolean).length);
-    buildBurger();
-    gridHost.innerHTML = '';
-    const g = makeElement('div', { class: 'voxel-grid' });
-    grid.forEach((v, i) => {
-      const isTurret = v != null;
-      g.append(makeElement('button', {
-        type: 'button',
-        class: `voxel-bot${selected === i ? ' is-selected' : ''}${isTurret ? ' is-turret' : ''}`,
-        style: v ? `background:${COLORS[v] || '#6366f1'}` : '',
-        text: v ? String(v) : '·',
-        onClick: () => clickCell(i)
+    cozy.ui.board.innerHTML = '';
+
+    const stage = makeElement('div', { class: 'voxel-stage' });
+    const snack = makeElement('div', { class: 'voxel-snack-burger', 'aria-label': 'Voxel burger' });
+    for (const layer of burgerLayers()) {
+      const row = makeElement('div', { class: `voxel-burger-layer is-${layer.name}` });
+      const cubes = Math.max(6, Math.floor(14 * (snackHp / snackMax) + 4));
+      for (let i = 0; i < cubes; i++) {
+        row.append(makeElement('span', {
+          class: 'voxel-cube',
+          style: `background:${layer.color};animation-delay:${(i % 5) * 0.08}s`
+        }));
+      }
+      snack.append(row);
+    }
+    if (firing.length) {
+      const beams = makeElement('div', { class: 'voxel-beams', 'aria-hidden': 'true' });
+      firing.forEach((g, idx) => {
+        beams.append(makeElement('span', {
+          class: 'voxel-beam',
+          style: `left:${18 + idx * 28}%;opacity:${0.55 + (g.v % 10) / 30}`
+        }));
+      });
+      snack.append(beams);
+    }
+
+    const active = makeElement('div', { class: 'voxel-active-line' });
+    for (let i = 0; i < COLS; i++) {
+      const v = grid[i];
+      if (!v) {
+        active.append(makeElement('div', { class: 'voxel-turret is-empty' }));
+        continue;
+      }
+      active.append(makeElement('div', {
+        class: 'voxel-turret is-firing',
+        style: `background:linear-gradient(160deg,#fff7,#0000),${colorFor(v)}`,
+        text: String(v)
       }));
-    });
-    gridHost.append(g);
+    }
+
+    const g = makeElement('div', { class: 'voxel-grid' });
+    for (let i = 0; i < SLOT; i++) {
+      const v = grid[i];
+      const btn = makeElement('button', {
+        type: 'button',
+        class: `voxel-bot${selected === i ? ' is-selected' : ''}${!v ? ' is-empty' : ''}`,
+        style: v ? `background:linear-gradient(145deg,#ffffff55,transparent 40%),${colorFor(v)}` : '',
+        text: v ? String(v) : '',
+        'aria-label': v ? `Bot ${v}` : `Empty ${i + 1}`,
+        onClick: () => {
+          if (!v) {
+            if (selected != null && grid[selected]) {
+              grid[i] = grid[selected];
+              grid[selected] = null;
+              selected = null;
+              playTone('drop');
+              spawnIfNeeded();
+              render();
+            }
+            return;
+          }
+          if (selected == null) {
+            selected = i;
+            playTone('tap');
+            render();
+            return;
+          }
+          if (selected === i) {
+            selected = null;
+            render();
+            return;
+          }
+          if (tryMerge(selected, i)) {
+            selected = null;
+            spawnIfNeeded();
+            render();
+            return;
+          }
+          const tmp = grid[i];
+          grid[i] = grid[selected];
+          grid[selected] = tmp;
+          selected = null;
+          playTone('drop');
+          render();
+        }
+      });
+      g.append(btn);
+    }
+
+    const vibe = makeElement('p', { class: 'voxel-vibe', text: 'ENDLESS FUN!' });
+    const mascot = makeElement('div', { class: 'voxel-mascot', 'aria-hidden': 'true', text: '🤖' });
+    stage.append(snack, active, g, makeElement('div', { class: 'voxel-footer' }, [mascot, vibe]));
+    cozy.ui.board.append(stage);
   }
 
   startLevel(cozy.level);
-  requestAnimationFrame(tick);
 }
