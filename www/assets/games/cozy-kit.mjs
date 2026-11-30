@@ -21,18 +21,30 @@ export function bootCozyGame(root, {
   const ui = createGameFrame(root, { title, stats, controls });
   const paintWallet = renderWalletChip(ui.hud.parentElement || ui.hud);
 
-  const toolbar = makeElement('div', { class: 'cozy-item-bar', 'aria-label': 'Comfort items' });
-  ui.boardShell.before(toolbar);
+  /* Booster dock sits under the board like a real casual app. */
+  const toolbar = makeElement('div', { class: 'cozy-item-bar cozy-booster-dock', 'aria-label': 'Comfort items' });
+  ui.boardShell.after(toolbar);
+
+  const ITEM_META = {
+    hint: { icon: '💡', name: 'Hint' },
+    undo: { icon: '↩️', name: 'Undo' },
+    shuffle: { icon: '🔄', name: 'Shuffle' },
+    hammer: { icon: '🔨', name: 'Hammer' },
+    freeze: { icon: '❄️', name: 'Freeze' },
+    continue: { icon: '💖', name: 'Continue' }
+  };
 
   function refreshItems(handlers = {}) {
     toolbar.innerHTML = '';
     for (const id of ['hint', 'undo', 'shuffle', 'hammer', 'freeze', 'continue']) {
       const count = itemCount(id);
+      const meta = ITEM_META[id];
       const btn = makeElement('button', {
         type: 'button',
-        class: 'cozy-item-btn',
+        class: `cozy-item-btn cozy-booster${count > 0 && handlers[id] ? '' : ' is-empty'}`,
         disabled: count <= 0 || !handlers[id],
-        'aria-label': `${id} ×${count}`,
+        'aria-label': `${meta.name} ×${count}`,
+        title: meta.name,
         onClick: () => {
           if (!handlers[id]) return;
           if (!useItem(id)) return;
@@ -42,8 +54,8 @@ export function bootCozyGame(root, {
           paintWallet();
         }
       }, [
-        makeElement('span', { text: ({ hint: '💡', undo: '↩️', shuffle: '🌬️', hammer: '🔨', freeze: '❄️', continue: '💖' })[id] }),
-        makeElement('em', { text: `×${count}` })
+        makeElement('span', { class: 'cozy-booster-icon', text: meta.icon }),
+        makeElement('em', { class: 'cozy-booster-badge', text: String(Math.max(0, count)) })
       ]);
       toolbar.append(btn);
     }

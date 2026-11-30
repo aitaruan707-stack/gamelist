@@ -41,16 +41,21 @@ export async function openLevelRewardModal({ level, policy, onDone }) {
   for (let i = 0; i < 12; i++) stars.append(makeElement('span'));
   modal.append(
     stars,
+    makeElement('div', { class: 'cozy-modal-hero-orb', 'aria-hidden': 'true' }, [
+      makeElement('span', { text: '🎁' })
+    ]),
     makeElement('p', { class: 'cozy-modal-kicker', text: `Level ${level} clear` }),
     makeElement('h2', { text: 'A warm little treasure' }),
     makeElement('p', { class: 'cozy-modal-lead', text: 'You played with such a soft, steady heart.' }),
     makeElement('div', { class: 'cozy-reward-pile' }, [
       makeElement('div', { class: 'cozy-reward-pill' }, [
+        makeElement('div', { class: 'cozy-reward-coin', text: '🪙' }),
         makeElement('strong', { text: `+${bundle.coins}` }),
         makeElement('span', { text: 'coins' })
       ]),
       makeElement('div', { class: 'cozy-reward-pill is-item' }, [
-        makeElement('strong', { text: `${bundle.icon} ×${bundle.itemCount}` }),
+        makeElement('div', { class: 'cozy-reward-coin', text: bundle.icon }),
+        makeElement('strong', { text: `×${bundle.itemCount}` }),
         makeElement('span', { text: bundle.label })
       ])
     ])
@@ -61,10 +66,12 @@ export async function openLevelRewardModal({ level, policy, onDone }) {
   const double = makeElement('button', {
     type: 'button',
     class: 'cozy-btn cozy-btn-glow',
-    text: canOffer ? 'Watch · Double the joy' : 'Joy already blooming'
+    html: canOffer
+      ? '<span class="cozy-btn-shine" aria-hidden="true"></span><strong>Watch · Double the joy</strong><em>治愈翻倍</em>'
+      : '<strong>Joy already blooming</strong>'
   });
   if (!canOffer) double.disabled = true;
-  actions.append(claim, double);
+  actions.append(double, claim);
   modal.append(actions);
   modal.append(makeElement('p', {
     class: 'cozy-modal-footnote',
@@ -163,12 +170,16 @@ export async function openSettleDoubleModal({ baseCoins, level, policy, onDone }
   );
   const actions = makeElement('div', { class: 'cozy-modal-actions' });
   const keep = makeElement('button', { type: 'button', class: 'cozy-btn cozy-btn-ghost', text: 'Keep as is' });
-  const doubled = makeElement('button', { type: 'button', class: 'cozy-btn cozy-btn-glow', text: 'Watch · Double coins' });
+  const doubled = makeElement('button', {
+    type: 'button',
+    class: 'cozy-btn cozy-btn-glow',
+    html: '<span class="cozy-btn-shine" aria-hidden="true"></span><strong>Watch · Double coins</strong><em>治愈翻倍</em>'
+  });
   if (policy && !policy.canOffer()) {
     doubled.disabled = true;
     doubled.textContent = 'Already celebrated';
   }
-  actions.append(keep, doubled);
+  actions.append(doubled, keep);
   modal.append(actions);
   overlay.append(modal);
   const ui = mountModal(overlay);

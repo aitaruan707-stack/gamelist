@@ -237,7 +237,7 @@ def check_games(browser, url, errors):
                 elif slug == 'calm-beads':
                     page.get_by_role('button', name='Drop bead', exact=True).click()
                 elif slug == 'lantern-sudoku':
-                    page.get_by_role('button', name=re.compile(r'Notes')).click()
+                    page.locator('.sudoku-tool[aria-label="Notes"]').click()
                 elif slug == 'voxel-feast':
                     page.get_by_role('button', name='Reset', exact=True).click()
                 expect(page.locator('.cozy-wallet-chip')).to_be_visible()
