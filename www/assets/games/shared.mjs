@@ -213,11 +213,11 @@ export function createGameFrame(root, { title, controls = [], stats = [] }) {
     phoneScale.style.width = '';
     const stage = root.closest('.game-stage-phone') || root;
     const stageRect = stage.getBoundingClientRect();
-    const bottomPad = isCompactTheme() ? 12 : 20;
-    const availH = Math.max(240, window.innerHeight - stageRect.top - bottomPad);
     const natural = phone.getBoundingClientRect();
     if (!natural.height) return;
-    const scale = Math.min(1, availH / natural.height, stageRect.width / Math.max(natural.width, 1));
+    // Width-fit only: vertical fit is handled by scrollable chrome, so
+    // the phone stays full-size regardless of scroll position.
+    const scale = Math.min(1, stageRect.width / Math.max(natural.width, 1));
     if (scale < 0.999) {
       const originX = window.matchMedia('(max-width: 680px)').matches ? 'top center' : 'top right';
       phone.style.transformOrigin = originX;

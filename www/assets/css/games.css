@@ -4678,3 +4678,6 @@ html { -webkit-text-size-adjust: 100%; }
 .has-phone-frame .theme-voxel-feast .voxel-stage {
   gap: 6px;
 }
+
+/* Dog Maze: clear the absolute wallet chip at the chrome top */
+.theme-dog-maze .dog-maze-stage { margin-top: 36px; }
