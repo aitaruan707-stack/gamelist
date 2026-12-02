@@ -10,7 +10,11 @@ export function bootCozyGame(root, {
   title,
   stats,
   controls,
-  maxLevel = 40
+  maxLevel = 40,
+  /** Hide generic HUD/actions so the board owns the phone like a native app. */
+  immersive = false,
+  /** Hide the shared booster dock (game provides its own tools). */
+  hideBoosters = false
 }) {
   const saved = loadState(gameId, { level: 1 });
   const policy = createAdPolicy(gameId);
@@ -19,10 +23,17 @@ export function bootCozyGame(root, {
   let secondOfferArmed = false;
 
   const ui = createGameFrame(root, { title, stats, controls });
+  if (immersive) root.classList.add('theme-immersive');
+  if (hideBoosters || immersive) root.classList.add('theme-compact-chrome');
   const paintWallet = renderWalletChip(ui.hud.parentElement || ui.hud);
+  paintWallet();
 
   /* Booster dock sits under the board like a real casual app. */
-  const toolbar = makeElement('div', { class: 'cozy-item-bar cozy-booster-dock', 'aria-label': 'Comfort items' });
+  const toolbar = makeElement('div', {
+    class: `cozy-item-bar cozy-booster-dock${hideBoosters || immersive ? ' is-hidden' : ''}`,
+    'aria-label': 'Comfort items',
+    hidden: hideBoosters || immersive ? true : undefined
+  });
   ui.boardShell.after(toolbar);
 
   const ITEM_META = {

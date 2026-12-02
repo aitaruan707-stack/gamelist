@@ -277,7 +277,7 @@ publish({ path: '/', title: 'Browser game guides, puzzle strategy & better play'
 <div class="main-panel">
 <nav class="subject-nav" aria-label="Explore guide subjects">${subjects.map((subject,i) => `<a class="subject-link${i===0 ? ' is-selected' : ''}" href="${subject.href}"><span class="subject-icon icon-${subject.icon}" aria-hidden="true"></span><span>${subject.label}</span></a>`).join('')}</nav>
 <section class="section-block editor-picks" aria-labelledby="reading-heading">${sectionHeader('<span id="reading-heading">Editor’s picks</span>', '', '<a class="text-link" href="/guides.html">View all guides</a>')}<div class="stories stories-featured">${['sorting-puzzles','keyboard-controls-not-working','browser-game-save-data','a-parents-guide'].map(findArticle).map(a => card(a, true)).join('')}</div></section>
-<section class="section-block game-picks" aria-labelledby="games-heading">${sectionHeader('<span id="games-heading">Cozy casual H5 games</span>', '8 healing self-hosted games', '<a class="text-link" href="/games.html">Play all 8 games</a>')}<div class="puzzle-catalog puzzle-catalog-home">${['cozy-blocks','bus-parade','sand-boxes','pastel-cats','carnival-cannon','calm-beads'].map(findGame).map(g => gameCard(g, true)).join('')}</div></section>
+<section class="section-block game-picks" aria-labelledby="games-heading">${sectionHeader('<span id="games-heading">Cozy casual H5 games</span>', '10 healing self-hosted games', '<a class="text-link" href="/games.html">Play all 10 games</a>')}<div class="puzzle-catalog puzzle-catalog-home">${['cozy-blocks','bus-parade','sand-boxes','pastel-cats','carnival-cannon','calm-beads'].map(findGame).map(g => gameCard(g, true)).join('')}</div></section>
 <section class="section-block quick-section" aria-labelledby="quick-heading">${sectionHeader('<span id="quick-heading">Quick reads</span>', '', '<a class="text-link" href="/guides.html">More to explore</a>')}<div class="quick-reads">${quickReads.map(([slug,label,icon]) => `<a class="quick-read" href="${articleUrl(findArticle(slug))}"><span class="quick-icon subject-icon icon-${icon}" aria-hidden="true"></span><strong>${label}</strong><span>${findArticle(slug).minutes} min read</span></a>`).join('')}</div></section>
 <section class="section-block topic-section" aria-labelledby="topics-heading">${sectionHeader('<span id="topics-heading">Follow your curiosity</span>', '', '<a class="text-link" href="/topics.html">Browse topics</a>')}<div class="topic-grid">${topicTiles()}</div></section>
 <section class="editor-note"><div><p class="eyebrow">Made for curious players</p><h2>A little more understanding.<br> A little more joy.</h2></div><div><p>Clear examples, helpful answers and a closer look at the little details that make play feel good.</p><a class="text-link" href="/editorial-policy.html">Meet the Zupilo journal</a></div></section>
@@ -323,7 +323,7 @@ ${article.sections.map(([title, paragraphs], i) => `<section class="article-sect
 
 const gameList = { '@type': 'ItemList', itemListElement: GAMES.map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.title, url: origin + gameUrl(g) })) };
 const gameCategories = [...new Set(GAMES.map(g => g.category))];
-publish({ path: '/games.html', title: 'Free cozy casual H5 games in your browser', description: 'Play eight healing self-hosted H5 games with soft rewards, optional thank-you doubles, clear rules and calm juice—no download required.', active: 'games', gamesCss: true, crumbs: [['Games', '/games.html']], schema: [gameList], main: `
+publish({ path: '/games.html', title: 'Free cozy casual H5 games in your browser', description: 'Play ten healing self-hosted H5 games with soft rewards, optional thank-you doubles, clear rules and calm juice—no download required.', active: 'games', gamesCss: true, crumbs: [['Games', '/games.html']], schema: [gameList], main: `
 <div class="wrap library games-library">${breadcrumbs([['Games']])}
 <header class="page-intro games-intro">
   <p class="eyebrow">Zupilo playable puzzles</p>
@@ -481,7 +481,7 @@ for (const game of GAMES) {
   </div>
 </article>
 <section class="wrap section-block related game-related">
-  ${sectionHeader('More cozy games', 'Keep playing', '<a class="text-link" href="/games.html">All 8 games</a>')}
+  ${sectionHeader('More cozy games', 'Keep playing', '<a class="text-link" href="/games.html">All 10 games</a>')}
   <div class="puzzle-catalog puzzle-catalog-compact">${otherGames.map(gameCard).join('')}</div>
 </section>`
   });

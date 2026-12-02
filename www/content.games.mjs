@@ -399,6 +399,102 @@ const GAME_DEFS = [
     ],
     saveNote: 'Turret grid and wallet save locally.',
     faq: baseFaq('Voxel Burger Merge')
+  },
+  {
+    slug: 'dog-maze',
+    title: 'Dog Maze Challenge',
+    shortTitle: 'Dog Maze',
+    category: 'Maze calm',
+    genre: 'Maze drawing',
+    motif: 'nonogram',
+    accent: '#92400e',
+    tagline: 'Draw through the puppy maze. Challenge yourself.',
+    traits: ['Dog silhouette', 'Trail tracing', 'Super Hard tiers'],
+    cover: 'puzzle',
+    description: 'Free dog maze challenge online: trace a path through a puppy-shaped line maze, mind the walls, and chase the curled tail—zen maze focus with optional thank-you reward doubles.',
+    controlsSummary: 'Press and drag inside the maze to draw your trail',
+    relatedGuides: ['plan-a-puzzle-route', 'accessible-browser-game-settings'],
+    whyIncluded: [
+      'Maze tracing is pure flow: one clear start, one clear goal, and the reward is the quiet focus itself.',
+      'The dog silhouette turns a line puzzle into a character moment, perfect for short healing sessions.'
+    ],
+    workedMoment: {
+      heading: 'Follow the open corridor',
+      steps: [
+        'Start at the ear dot and drag slowly along the open corridor.',
+        'When a corridor branches, favor the path that keeps the tail in sight.',
+        'Reach the tail star to settle coins and breathe into the next puppy.'
+      ]
+    },
+    rules: [
+      'Drag to draw your trail from the ear dot to the tail star.',
+      'Pushing into a wall costs one of three blue drops.',
+      'Clear the maze before your drops run out.'
+    ],
+    howToPlay: [
+      'Press on the blue start dot and drag through the maze corridors.',
+      'Use the hint bulb when you climb into a dead end.',
+      'Finish the maze for coins, then optionally double with a thank-you moment.'
+    ],
+    accessibilityAndControls: [
+      'Trail plus drop icons; keyboard arrows nudge the cursor along corridors.',
+      'Reduced motion softens wall flashes while keeping the trail readable.'
+    ],
+    strategyTips: [
+      'Keep your line centered in corridors so turns feel obvious.',
+      'Backtrack along your own trail when a dead end approaches.',
+      'Hunt for the shortest curve toward the curled tail.'
+    ],
+    saveNote: 'Maze level, drops and wallet save locally.',
+    faq: baseFaq('Dog Maze Challenge')
+  },
+  {
+    slug: 'jigsaw-cards',
+    title: 'Jigsaw Card Puzzle',
+    shortTitle: 'Jigsaw Cards',
+    category: 'Jigsaw calm',
+    genre: 'Tile swap',
+    motif: 'flood',
+    accent: '#065f46',
+    tagline: 'Swap vintage tiles. Reveal the picture.',
+    traits: ['30 tiles', 'Card-back reveal', 'Tap-to-swap'],
+    cover: 'sorting',
+    description: 'Play Jigsaw Card Puzzle free online: swap vintage picture tiles on green felt until the collage clicks together—calm, nostalgic, and browser-ready with optional reward doubles.',
+    controlsSummary: 'Tap a tile, then tap its partner to swap',
+    relatedGuides: ['sorting-puzzles', 'browser-game-save-data'],
+    whyIncluded: [
+      'Picture assembly delivers a slow, satisfying reveal—each swap is a tiny click of recognition.',
+      'The card-back deck and green felt keep the table cozy while the collage does the storytelling.'
+    ],
+    workedMoment: {
+      heading: 'Fix one row at a time',
+      steps: [
+        'Peek at the full picture, then start with the top-left corner tile.',
+        'Swap it home and watch the card back flip away.',
+        'Work left to right until all thirty tiles settle.'
+      ]
+    },
+    rules: [
+      'Tap two tiles to swap their places.',
+      'Tiles turned over from card backs count as placed when they land home.',
+      'The picture is complete when every tile is in its home cell.'
+    ],
+    howToPlay: [
+      'Tap one tile, then another, to swap them.',
+      'Use Peek when you lose the picture in your mind.',
+      'Complete the collage for coins and an optional double.'
+    ],
+    accessibilityAndControls: [
+      'Tiles labeled by position; keyboard Tab moves and Enter swaps.',
+      'High contrast strengthens tile borders for scanning.'
+    ],
+    strategyTips: [
+      'Finish edges before middles—they anchor the picture.',
+      'Correct placements clear their gold outline, so sweep for glow.',
+      'Use Hint sparingly; each one fixes exactly one tile.'
+    ],
+    saveNote: 'Tile order, level and wallet save locally.',
+    faq: baseFaq('Jigsaw Card Puzzle')
   }
 ];
 

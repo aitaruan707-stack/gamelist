@@ -1,11 +1,12 @@
 import { makeElement, playTone } from './shared.mjs';
 import { bootCozyGame } from './cozy-kit.mjs';
 
-/** Find the Cats — ref: cream UI, pastel regions, rule chips, hearts, “找出猫咪”. */
+/** Find the Cats — cream UI, pastel regions, rule chips, hearts, paw-hill footer. */
 const SIZE = 5;
-const PASTELS = ['#f9a8d4', '#86efac', '#fde68a', '#93c5fd', '#d8b4fe'];
+/** Soft pastels matching the reference: pink / mint / peach / sky / lilac. */
+const PASTELS = ['#f9a8d4', '#fcd34d', '#93c5fd', '#86efac', '#d8b4fe'];
 
-/** Fixed region map (row-major): pastel “territories” like the reference. */
+/** Fixed region map (row-major): contiguous pastel territories. */
 const REGION = [
   [0, 1, 1, 2, 4],
   [0, 1, 2, 2, 4],
@@ -16,6 +17,31 @@ const REGION = [
 
 function emptyBoard() {
   return Array.from({ length: SIZE }, () => Array(SIZE).fill(false));
+}
+
+function tuxedoCatSvg(size = 28) {
+  return `<svg class="cat-face-svg" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
+    <ellipse cx="32" cy="36" rx="22" ry="20" fill="#1e1b4b"/>
+    <ellipse cx="32" cy="40" rx="14" ry="12" fill="#f8fafc"/>
+    <path d="M12 28 L18 8 L28 26 Z" fill="#1e1b4b"/>
+    <path d="M52 28 L46 8 L36 26 Z" fill="#1e1b4b"/>
+    <path d="M16 24 L20 12 L26 24 Z" fill="#fda4af"/>
+    <path d="M48 24 L44 12 L38 24 Z" fill="#fda4af"/>
+    <circle cx="24" cy="34" r="3.2" fill="#0f172a"/>
+    <circle cx="40" cy="34" r="3.2" fill="#0f172a"/>
+    <circle cx="25.2" cy="33" r="1" fill="#fff"/>
+    <circle cx="41.2" cy="33" r="1" fill="#fff"/>
+    <ellipse cx="32" cy="40" rx="3" ry="2.2" fill="#fb7185"/>
+    <path d="M32 42 v6" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M18 40 H10 M18 44 H8 M46 40 H54 M46 44 H56" stroke="#64748b" stroke-width="1.4" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function heartSvg(on) {
+  return `<svg class="cat-heart-svg${on ? '' : ' is-off'}" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 21s-7.2-4.35-9.6-8.55C.6 9.3 2.1 5.4 5.7 4.5c1.95-.5 3.9.3 5.1 1.8 1.2-1.5 3.15-2.3 5.1-1.8 3.6.9 5.1 4.8 3.3 7.95C19.2 16.65 12 21 12 21z"
+      fill="${on ? '#ef4444' : '#e2e8f0'}"/>
+  </svg>`;
 }
 
 const root = document.getElementById('game-root');
@@ -93,7 +119,7 @@ if (root) {
     hearts = 3;
     cozy.armBoosterOffers(handlers);
     cozy.refreshItems(handlers);
-    cozy.ui.setStatus('Find the cats: one per row & column, never adjacent.');
+    cozy.ui.setStatus('Find the cats: one per color, row & column — never adjacent.');
     render();
   }
 
@@ -172,13 +198,36 @@ if (root) {
     cozy.ui.board.innerHTML = '';
 
     const stage = makeElement('div', { class: 'cat-stage' });
-    const head = makeElement('div', { class: 'cat-headbar' }, [
+
+    const nav = makeElement('div', { class: 'cat-nav' }, [
+      makeElement('button', {
+        type: 'button',
+        class: 'cat-nav-btn',
+        'aria-label': 'Back',
+        html: `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="#64748b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        onClick: () => {
+          playTone('tap');
+          if (window.history.length > 1) window.history.back();
+        }
+      }),
       makeElement('p', { class: 'cat-level-title', text: `关卡 ${cozy.level}` }),
-      makeElement('div', { class: 'cat-progress-pill' }, [
-        makeElement('span', { text: '🐱' }),
-        makeElement('strong', { text: `${countCats()}/5` }),
-        makeElement('span', { class: 'cat-hearts', text: '❤'.repeat(Math.max(0, hearts)) })
-      ])
+      makeElement('button', {
+        type: 'button',
+        class: 'cat-nav-btn',
+        'aria-label': 'Settings',
+        html: `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 8.4a3.6 3.6 0 100 7.2 3.6 3.6 0 000-7.2z" fill="none" stroke="#64748b" stroke-width="2"/><path d="M4.5 12h2.2M17.3 12h2.2M12 4.5v2.2M12 17.3v2.2M6.4 6.4l1.6 1.6M16 16l1.6 1.6M17.6 6.4L16 8M8 16l-1.6 1.6" stroke="#64748b" stroke-width="2" stroke-linecap="round"/></svg>`,
+        onClick: () => {
+          playTone('tap');
+          cozy.ui.setStatus(`Level ${cozy.level} · place 5 cats without breaking the rules.`);
+        }
+      })
+    ]);
+
+    const heartsHtml = [0, 1, 2].map((i) => heartSvg(i < hearts)).join('');
+    const progress = makeElement('div', { class: 'cat-progress-pill' }, [
+      makeElement('span', { class: 'cat-progress-icon', html: tuxedoCatSvg(22) }),
+      makeElement('strong', { text: `${countCats()}/5` }),
+      makeElement('span', { class: 'cat-hearts', html: heartsHtml })
     ]);
 
     const rules = makeElement('div', { class: 'cat-rules' }, [
@@ -190,12 +239,14 @@ if (root) {
     const board = makeElement('div', { class: 'cat-board' });
     for (let r = 0; r < SIZE; r++) {
       for (let c = 0; c < SIZE; c++) {
+        const on = placed[r][c];
         board.append(makeElement('button', {
           type: 'button',
-          class: `cat-cell${placed[r][c] ? ' has-cat' : ''}`,
+          class: `cat-cell${on ? ' has-cat' : ''}`,
           style: `background:${PASTELS[REGION[r][c]]}`,
-          text: placed[r][c] ? '🐱' : '',
+          html: on ? tuxedoCatSvg(30) : '',
           'aria-label': `Row ${r + 1} Col ${c + 1}`,
+          'aria-pressed': String(on),
           onClick: () => {
             placed[r][c] = !placed[r][c];
             playTone('tap');
@@ -210,11 +261,12 @@ if (root) {
     }
 
     const foot = makeElement('div', { class: 'cat-foot-hill' }, [
+      makeElement('span', { class: 'cat-ear-peek', 'aria-hidden': 'true' }),
       makeElement('p', { class: 'cat-cta', text: '找出猫咪' }),
-      makeElement('p', { class: 'cat-cta-en', text: 'Find the cats' })
+      makeElement('p', { class: 'cat-cta-en', text: 'Find the Cats' })
     ]);
 
-    stage.append(head, rules, board, foot);
+    stage.append(nav, progress, rules, board, foot);
     cozy.ui.board.append(stage);
   }
 

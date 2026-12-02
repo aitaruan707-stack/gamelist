@@ -12,7 +12,9 @@ const ENGINES = [
   'carnival-cannon.mjs',
   'calm-beads.mjs',
   'lantern-sudoku.mjs',
-  'voxel-feast.mjs'
+  'voxel-feast.mjs',
+  'dog-maze.mjs',
+  'jigsaw-cards.mjs'
 ];
 
 // --- Economy / ad policy contract ---
@@ -78,16 +80,17 @@ const ENGINES = [
   assert.match(css, /board-shake/, 'games.css has board shake');
 }
 
-// --- Content catalog is eight cozy titles ---
+// --- Content catalog is ten cozy titles ---
 {
   const content = read('../content.games.mjs');
   for (const slug of [
     'cozy-blocks', 'bus-parade', 'sand-boxes', 'pastel-cats',
-    'carnival-cannon', 'calm-beads', 'lantern-sudoku', 'voxel-feast'
+    'carnival-cannon', 'calm-beads', 'lantern-sudoku', 'voxel-feast',
+    'dog-maze', 'jigsaw-cards'
   ]) {
     assert.match(content, new RegExp(`slug: '${slug}'`), `content lists ${slug}`);
   }
-  assert.equal([...content.matchAll(/slug: '/g)].length, 8, 'exactly eight game defs');
+  assert.equal([...content.matchAll(/slug: '/g)].length, 10, 'exactly ten game defs');
 }
 
-console.log('Game quality checks passed: economy cadence, healing reward UI, 8 cozy engines, shared juice, CSS monetization polish.');
+console.log('Game quality checks passed: economy cadence, healing reward UI, 10 cozy engines, shared juice, CSS monetization polish.');

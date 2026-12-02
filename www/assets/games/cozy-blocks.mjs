@@ -1,7 +1,7 @@
 import { makeElement, playTone } from './shared.mjs';
 import { bootCozyGame } from './cozy-kit.mjs';
 
-/** Relaxing Block Puzzle — visual bar: glossy candy blocks on deep navy 10×10. */
+/** Relaxing Block Puzzle — 8×8 glossy candy blocks, crown score, ghost drop, Relaxing! */
 const N = 8;
 const PALETTE = [
   { id: 'sky', fill: '#3b9eff', hi: '#9ad0ff', lo: '#1d6fd4' },
@@ -11,7 +11,7 @@ const PALETTE = [
   { id: 'gold', fill: '#facc15', hi: '#fef08a', lo: '#ca8a04' },
   { id: 'rose', fill: '#fb7185', hi: '#fecdd3', lo: '#e11d48' },
   { id: 'cyan', fill: '#22d3ee', hi: '#a5f3fc', lo: '#0891b2' },
-  { id: 'red', fill: '#f87171', hi: '#fecaca', lo: '#dc2626' }
+  { id: 'red', fill: '#ef4444', hi: '#fca5a5', lo: '#b91c1c' }
 ];
 
 const SHAPES = [
@@ -24,7 +24,9 @@ const SHAPES = [
   [[1, 0], [1, 1], [0, 1]],
   [[1, 1, 1], [0, 1, 0]],
   [[1, 1], [1, 0]],
-  [[1]]
+  [[1]],
+  [[1, 1, 0], [0, 1, 1]],
+  [[0, 1], [1, 1], [1, 0]]
 ];
 
 function randPiece() {
@@ -54,7 +56,12 @@ function place(grid, shape, swatch, r0, c0) {
 }
 
 function jewelStyle(swatch) {
-  return `background:linear-gradient(145deg,${swatch.hi} 0%,${swatch.fill} 42%,${swatch.lo} 100%);`;
+  return [
+    `background:linear-gradient(145deg,${swatch.hi} 0%,${swatch.fill} 42%,${swatch.lo} 100%)`,
+    `--block-hi:${swatch.hi}`,
+    `--block-fill:${swatch.fill}`,
+    `--block-lo:${swatch.lo}`
+  ].join(';');
 }
 
 const root = document.getElementById('game-root');
@@ -68,6 +75,7 @@ if (root) {
   let clears = 0;
   let selected = null;
   let hover = null;
+  let sparkles = [];
 
   const cozy = bootCozyGame(root, {
     gameId: 'cozy-blocks',
@@ -108,6 +116,7 @@ if (root) {
             grid[r][c] = null;
             playTone('clear');
             cozy.ui.burst(undefined, undefined, '#fde68a', 12);
+            spawnSparkles(r, c);
             render();
             return;
           }
@@ -122,6 +131,19 @@ if (root) {
   };
   cozy.refreshItems(handlers);
   cozy.armBoosterOffers(handlers);
+
+  function spawnSparkles(aroundR = 3, aroundC = 3) {
+    sparkles = Array.from({ length: 12 }, (_, i) => ({
+      r: Math.max(0, Math.min(N - 1, aroundR + Math.floor(Math.random() * 3) - 1)),
+      c: Math.max(0, Math.min(N - 1, aroundC + Math.floor(Math.random() * 5) - 2)),
+      delay: i * 0.04,
+      size: 4 + Math.random() * 6
+    }));
+    setTimeout(() => {
+      sparkles = [];
+      render();
+    }, 700);
+  }
 
   function clearLines() {
     const rows = [];
@@ -142,6 +164,9 @@ if (root) {
       cozy.ui.burst(undefined, undefined, '#fde68a', 14 + n * 6);
       cozy.ui.floatText(n >= 3 ? 'Amazing!' : n >= 2 ? 'Sweet clear!' : 'Clear!', n >= 2 ? 'win' : 'good');
       cozy.ui.pulseBoard();
+      const midR = rows[0] ?? Math.floor(N / 2);
+      const midC = cols[0] ?? Math.floor(N / 2);
+      spawnSparkles(midR, midC);
     }
     return n;
   }
@@ -211,14 +236,28 @@ if (root) {
     const stage = makeElement('div', { class: 'zen-blocks-stage' });
     const top = makeElement('div', { class: 'zen-blocks-top' }, [
       makeElement('div', { class: 'zen-crown' }, [
-        makeElement('span', { class: 'zen-crown-icon', text: '👑', 'aria-hidden': 'true' }),
+        makeElement('span', {
+          class: 'zen-crown-icon',
+          'aria-hidden': 'true',
+          html: `<svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 17l2-9 5 4 2-6 2 6 5-4 2 9H3z" fill="#fbbf24" stroke="#b45309" stroke-width="1"/><rect x="3" y="17" width="18" height="3" rx="1" fill="#f59e0b"/></svg>`
+        }),
         makeElement('strong', { text: String(best) })
       ]),
       makeElement('div', { class: 'zen-score-big', text: String(score) }),
-      makeElement('div', { class: 'zen-level-pill', text: `Lv ${cozy.level}` })
+      makeElement('button', {
+        type: 'button',
+        class: 'zen-gear-btn',
+        'aria-label': 'Settings',
+        html: `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 100 7.6 3.8 3.8 0 000-7.6z" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M4.2 12h2.4M17.4 12h2.4M12 4.2v2.4M12 17.4v2.4M6.2 6.2l1.7 1.7M16.1 16.1l1.7 1.7M17.8 6.2l-1.7 1.7M7.9 16.1l-1.7 1.7" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+        onClick: () => {
+          playTone('tap');
+          cozy.ui.setStatus(`Best ${best} · Level ${cozy.level} · pick a piece and ghost-drop.`);
+        }
+      })
     ]);
 
     const ghosts = ghostMap();
+    const boardWrap = makeElement('div', { class: 'zen-blocks-grid-wrap' });
     const board = makeElement('div', { class: 'zen-blocks-grid', 'aria-label': '8 by 8 block board' });
     for (let r = 0; r < N; r++) {
       for (let c = 0; c < N; c++) {
@@ -232,6 +271,9 @@ if (root) {
           'aria-label': `Row ${r + 1} column ${c + 1}`,
           dataset: { r: String(r), c: String(c) }
         });
+        if (filled) {
+          cell.append(makeElement('span', { class: 'zen-cell-gloss', 'aria-hidden': 'true' }));
+        }
         cell.addEventListener('pointerenter', () => {
           hover = { r, c };
           if (selected != null) render();
@@ -239,6 +281,18 @@ if (root) {
         cell.addEventListener('click', () => tryDrop(r, c));
         board.append(cell);
       }
+    }
+    boardWrap.append(board);
+
+    if (sparkles.length) {
+      const fx = makeElement('div', { class: 'zen-sparkle-layer', 'aria-hidden': 'true' });
+      sparkles.forEach((s) => {
+        fx.append(makeElement('span', {
+          class: 'zen-sparkle',
+          style: `left:${((s.c + 0.5) / N) * 100}%;top:${((s.r + 0.5) / N) * 100}%;width:${s.size}px;height:${s.size}px;animation-delay:${s.delay}s`
+        }));
+      });
+      boardWrap.append(fx);
     }
 
     const tray = makeElement('div', { class: 'zen-tray' });
@@ -262,10 +316,12 @@ if (root) {
       piece.shape.forEach((row) => {
         const line = makeElement('div', { class: 'zen-piece-row' });
         row.forEach((v) => {
-          line.append(makeElement('div', {
+          const cell = makeElement('div', {
             class: `zen-piece-cell${v ? ' on' : ''}`,
             style: v ? jewelStyle(piece.swatch) : ''
-          }));
+          });
+          if (v) cell.append(makeElement('span', { class: 'zen-cell-gloss', 'aria-hidden': 'true' }));
+          line.append(cell);
         });
         el.append(line);
       });
@@ -273,10 +329,10 @@ if (root) {
     });
 
     const vibe = makeElement('p', { class: 'zen-vibe', text: 'Relaxing!' });
-    stage.append(top, board, tray, vibe);
+    stage.append(top, boardWrap, tray, vibe);
     cozy.ui.board.append(stage);
   }
 
-  cozy.ui.setStatus('Drag soft candy blocks. Clear glowing lines.');
+  cozy.ui.setStatus('Pick a glossy piece. Clear glowing lines.');
   render();
 }

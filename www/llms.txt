@@ -14,6 +14,8 @@ Publisher ads.txt: google.com, pub-2912341234436825, DIRECT, f08c47fec0942fa0
 - [Calm Bead Drop](https://www.zupilo.net/games/calm-beads.html): Free calm bead drop online: release glossy star beads through pegs, catch the settle, and breathe—stress-relief physics with optional thank-you reward doubles.
 - [Classic Lantern Sudoku](https://www.zupilo.net/games/lantern-sudoku.html): Play classic Sudoku online free: 9×9 grids with row, column and box highlights, notes, hints, and calm reward doubles between boards—built for focus without noise.
 - [Voxel Burger Merge](https://www.zupilo.net/games/voxel-feast.html): Voxel burger merge shooter online: combine numbered turrets, fire glowing beams into voxel snacks, and clear crumbly cubes—arcade merge fun with cozy reward doubles.
+- [Dog Maze Challenge](https://www.zupilo.net/games/dog-maze.html): Free dog maze challenge online: trace a path through a puppy-shaped line maze, mind the walls, and chase the curled tail—zen maze focus with optional thank-you reward doubles.
+- [Jigsaw Card Puzzle](https://www.zupilo.net/games/jigsaw-cards.html): Play Jigsaw Card Puzzle free online: swap vintage picture tiles on green felt until the collage clicks together—calm, nostalgic, and browser-ready with optional reward doubles.
 
 ## Guide collections
 - [All guides](https://www.zupilo.net/guides.html)
