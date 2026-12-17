@@ -38,6 +38,7 @@ let rules,store,p,session,dialog='',loading=false,busy=false,timer;
 const tr=(en,zh)=>p.lang==='zh'?zh:en;
 const levelText=n=>tr('Level '+n,'第 '+n+' 关');
 const itemNames=()=>session.module.items[p.lang];
+const giftLabel=()=>rules.video.provider==='demo'?'Demo gift':'Video gift';
 const pageLabels={prev:'Previous chapter',more:'Next chapter'};
 const button=(act,content,style='cta',disabled=false)=>`<button class="${style}" data-act="${act}" ${pageLabels[act]?'aria-label="'+pageLabels[act]+'"':''} ${disabled?'disabled':''}>${content}</button>`;
 const round=(act,symbol,label)=>`<button class="round ${act}" title="${label}" aria-label="${label}" data-act="${act}">${icon(symbol)}</button>`;
@@ -104,7 +105,7 @@ function sync(){
   const claimed=p.receipts.length>=rules.video.limit;
   const gift=$('.watch-gift');
   gift.classList.toggle('empty',claimed);
-  gift.lastChild.textContent=claimed?'Claimed':'Video gift';
+  gift.lastChild.textContent=claimed?'Claimed':giftLabel();
   $('#daily').classList.toggle('dot',p.claimed<p.day||(!p.bonus&&p.wins>=rules.dailyGoal));
 }
 function show(id,title,body,close=true){
@@ -156,7 +157,7 @@ function daily(){
     `<div class="quest"><p>${tr('Clear '+rules.dailyGoal+' levels today','今日通关 '+rules.dailyGoal+' 次')} · ${Math.min(rules.dailyGoal,p.wins)}/${rules.dailyGoal}</p>${button('quest',p.bonus?tr('Claimed','已领取'):icon('coin')+'+'+rules.dailyPrize,'pill',p.wins<rules.dailyGoal||p.bonus)}</div>`);
 }
 function shop(){
-  const gift=p.receipts.length<rules.video.limit?button('offers',icon('video')+'Video bonus '+icon('coin')+'+'+rules.video.coins,'secondary'):'';
+  const gift=p.receipts.length<rules.video.limit?button('offers',icon('video')+(rules.video.provider==='demo'?'Demo bonus ':'Video bonus ')+icon('coin')+'+'+rules.video.coins,'secondary'):'';
   show('shop','Booster shop',`<div class="coins">${icon('coin')}${p.coins}</div>`+
     items.map(([item,help],i)=>`<div class="row stock">${boosterIcon(item)}<span>${itemNames()[i]} <em>×${p.stock[i]}</em><small>${help}</small></span>${button('buy-'+i,icon('coin')+rules.prices[i],'pill')}</div>`).join('')+gift);
 }
@@ -174,9 +175,9 @@ function offers(){
   if(left)sound('unlockChest');
   show('offers',left?chestNames[gameId]:'Chests claimed',`
     <div class="loot">${['coin',...itemIds].map((k,i)=>`<div>${boosterIcon(k)}<b>+${amounts[i]}</b><span>${names[i]}</span></div>`).join('')}</div>
-    <p>${left?'Finish one video to get all four.':'Come back tomorrow for more.'}</p>
-    ${left?button('watch',icon('video')+(v.provider==='demo'?'Watch 5s demo':'Watch video'),'cta watch'):button('close','Back','cta')}
-    ${left?'<small>'+left+' of '+v.limit+' left today</small>':''}`);
+    <p>${left?(v.provider==='demo'?'Finish the demo for all four rewards.':'Finish one ad for all four rewards.'):'Come back tomorrow for more.'}</p>
+    ${left?button('watch',icon('video')+(v.provider==='demo'?'Watch 5s demo':'Watch ad'),'cta watch'):button('close','Back','cta')}
+    ${left?'<small>Optional · '+left+' of '+v.limit+' left today</small>':''}`);
 }
 function levels(page=Math.floor((session.level-1)/10)){
   const g=p.games[gameId],count=Math.ceil(rules.stages/10);
@@ -248,7 +249,7 @@ async function start(id,level=p.games[id].unlocked){
     release();closeModal();
     session={module,id,level,finished:false};acc=0;audio();
     root.innerHTML=header(level)+`<canvas id="board" aria-label="${gameName}" tabindex="0"></canvas>
-      <footer class="tools">${edge(gameId)}${boosters()}<button class="boost watch-gift" data-act="offers"><span>${treasure}<i>${icon('play')}</i></span>Video gift</button>
+      <footer class="tools">${edge(gameId)}${boosters()}<button class="boost watch-gift" data-act="offers"><span>${treasure}<i>${icon('play')}</i></span>${giftLabel()}</button>
       <a href="#details" class="details-jump">Game details &amp; comments ${icon('down')}</a></footer>`;
     const canvas=$('#board');
     session.boosters=Array.from(root.querySelectorAll('.boosters .boost'));
@@ -555,7 +556,7 @@ let cancelVideo;
 async function watch(){
   const {runVideo,celebrate}=await import('./core/rewards.mjs');
   if(p.receipts.length>=rules.video.limit)return;
-  show('video',tr('Video reward','视频奖励'),'<div id="player"></div>');
+  show('video',rules.video.provider==='demo'?'Demo reward':'Video reward','<div id="player"></div>');
   audio();
   const receipt=crypto.randomUUID?.()||Date.now()+'-'+Math.random();
   const controller=new AbortController();
