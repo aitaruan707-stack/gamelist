@@ -1,8 +1,9 @@
-import { gameTile, gallery, previewIcon, coverPath } from './game-art.mjs';
+import { gameTile, gallery, previewIcon, coverPath, coverText } from './game-art.mjs';
 /* Static editorial pages. Keep every article readable without JavaScript. */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { ARTICLES as ORIGINAL_ARTICLES } from './content.articles.mjs';
 import { NEW_ARTICLES, ARTICLE_DETAILS } from './content.expansion.mjs';
+import { strategyGuides } from './content.strategy.mjs';
 import { FEATURED } from './content.featured.mjs';
 import { EVIDENCE } from './content.evidence.mjs';
 import { privacyPolicy, termsOfUse } from './policies.mjs';
@@ -27,7 +28,7 @@ const articleUrl = (article) => `/guides/${article.slug}.html`;
 const topics = [
   { slug: 'game-strategy', title: 'Game strategy', short: 'Game strategy', description: 'Try a move on a real level, then see what it opens up.', paragraphs: [
     'Try a two-cut puzzle in Jelly Orchard, find the first three pairs in Bamboo Mist Mahjong or decide where to put your first two towers in Corgi Crystal Guard.',
-    'Each walkthrough names the level it uses. Open the game from the guide and choose that level from the level menu once you have unlocked it.'
+    'For a racing line, follow the first ramp in Nitro Skyline. To work on placement, compare a short table tennis return with a drop in badminton. Each guide links to the game for practice.'
   ] },
   { slug: 'puzzle-mechanics', title: 'Puzzle mechanics', short: 'Puzzle strategy', description: 'Find the next move by understanding the board.', paragraphs: [
     'A legal move and a useful move can be different things. Puzzle games ask you to manage something scarce, such as an empty bottle, an unvisited square or the last few moves on a counter. The guides in this collection make that resource visible before you spend it.',
@@ -65,7 +66,8 @@ const searchTitles = {
   'timed-vs-move-limited-puzzles': 'Timed vs move-limited puzzles and how to plan',
   'accessible-browser-game-settings': 'Accessible browser game settings for controls and visuals'
 };
-const ARTICLES = [...FEATURED, ...ORIGINAL_ARTICLES, ...NEW_ARTICLES].map((article) => {
+const strategy = strategyGuides(games);
+const ARTICLES = [...FEATURED, ...ORIGINAL_ARTICLES, ...NEW_ARTICLES, ...strategy].map((article) => {
   const detail = ARTICLE_DETAILS[article.slug] || {};
   if (!(detail.answer || article.answer)) throw new Error(`Missing article details for ${article.slug}`);
   const sections = [...article.sections, ...(detail.sections || [])];
@@ -76,7 +78,8 @@ const ARTICLES = [...FEATURED, ...ORIGINAL_ARTICLES, ...NEW_ARTICLES].map((artic
   const references = [...new Map([...entry.references, ...(evidence?.references || [])].map(ref => [ref.url, ref])).values()];
   return { ...entry, references, evidence, words, minutes: Math.max(2, Math.ceil(words / 220)), topicData: topics.find(t => t.title === article.topic) };
 });
-discovery.guides = ARTICLES.map(a=>({title:a.title, url:origin+articleUrl(a), description:a.description}));
+const gameGuides = new Map(ARTICLES.filter(a=>a.gameId).map(a=>[a.gameId,a]));
+discovery.gameGuides = gameGuides;
 discovery.collections = [];
 const findArticle = (slug) => {
   const article = ARTICLES.find(a => a.slug === slug);
@@ -99,6 +102,14 @@ const drawing = (file,alt,caption) => ({
   src:'/assets/guides/'+file+'.webp', diagram:'/assets/guides/'+file+'.svg', width:1200, height:720, alt, caption
 });
 const covers = {
+  ...Object.fromEntries(strategy.map(a=>[a.slug,{
+    src:'/assets/plays/'+a.gameId+'.webp', width:960, height:540,
+    alt:({
+      puffin:'A flock approaches two numbered hoops over the sea.',
+      velvet:'The white ball faces a full rack on the pool table.',
+      padel:'A tennis rally seen from behind the baseline on red clay.'
+    })[a.gameId] || coverText[a.gameId]
+  }])),
   'jelly-orchard-slicing': {...capture('jelly-orchard', 1080, 'The crossing cut in Jelly Orchard level 3'), video:'/assets/guides/jelly-orchard.mp4'},
   'bamboo-mist-mahjong-pairs': capture('lotus-pair', 936, 'Matching pink lotuses above the two green coins'),
   'corgi-crystal-guard-towers': capture('two-towers', 1080, 'A corgi wizard between two level-one towers'),
@@ -116,6 +127,11 @@ const covers = {
   'sorting-puzzles': drawing('sorting','Five bottles and an arrow from the red marble on top of A to empty E. Bottle D holds two yellow marbles.','Moving red from A to E exposes blue while keeping the gold pair together.'),
   'browser-game-save-data': drawing('storage','A pixel art save disk and a question mark inside a cloud.','A local save can work on one device without syncing to any other device.')
 };
+const modified = a=>a.updated || (FEATURED.some(f=>f.slug===a.slug) ? '2026-12-16' : '2026-11-29');
+discovery.guides = ARTICLES.map(a=>({
+  title:a.title, url:origin+articleUrl(a), description:a.description,
+  image:origin+covers[a.slug].src, modified:modified(a)
+}));
 function picture(art, priority = false, sizes = '(max-width: 700px) 100vw, 33vw', eager = false) {
   const src = art.diagram || art.src;
   const responsive = art.small ? ` srcset="${src.replace('.webp','-small.webp')} ${art.small}w, ${src} ${art.width}w" sizes="${sizes}"` : '';
@@ -162,7 +178,7 @@ function nav(active, path) {
       <span class="visually-hidden" id="site-status" role="status"></span>
       <script type="application/json" id="site-index">${json({
         games:games.map(game=>[gameUrl(game), game.en.name, game.genre, Object.keys(groups).find(key=>groups[key].includes(game.id)), keywords[game.id]]),
-        guides:ARTICLES.map(article=>[articleUrl(article), article.title, article.shortTitle, article.topic])
+        guides:ARTICLES.map(article=>[articleUrl(article), article.title, article.shortTitle, article.topic, keywords[article.gameId] || ''])
       })}</script>
     </form>`
     : `<form class="header-search" id="header-search" action="/guides.html" role="search"><label for="site-query" class="visually-hidden">Search the journal</label><input id="site-query" name="q" type="search" placeholder="Search guides…"><button type="submit" aria-label="Search">${uiIcon('search')}</button></form>`;
@@ -253,7 +269,7 @@ function featuredCard(article) {
   </a></article>`;
 }
 function card(article, level=3) {
-  return `<article class="story" data-search="${e([article.title, article.shortTitle, article.description, article.topic, article.answer].join(' ').toLowerCase())}">
+  return `<article class="story" data-search="${e([article.title, article.shortTitle, article.description, article.topic, article.answer, keywords[article.gameId] || '', ...article.sections.map(([title])=>title)].join(' ').toLowerCase())}">
 <a class="story-photo" href="${articleUrl(article)}" tabindex="-1" aria-hidden="true">${picture(covers[article.slug], false, '(max-width: 680px) calc(100vw - 80px), (max-width: 920px) 44vw, (min-width: 1600px) 440px, 29vw')}</a>
 <div class="story-body"><a class="category" href="${topicUrl(article.topicData)}">${e(article.topicData.short)}</a>
 <h${level}><a href="${articleUrl(article)}">${e(article.title)}</a></h${level}>
@@ -263,7 +279,7 @@ function sectionHeader(title, label, link = '') {
   return `<div class="section-title"><div>${label ? `<p class="eyebrow">${label}</p>` : ''}<h2>${title}</h2></div>${link}</div>`;
 }
 const topicFeatures = {
-  'game-strategy': ['bamboo-mist-mahjong-pairs', 'Game Strategy and Level Walkthroughs', 'Plan a first move in Jelly Orchard, Bamboo Mist Mahjong or Corgi Crystal Guard. Each guide shows which level to open and how to check the result.'],
+  'game-strategy': ['bamboo-mist-mahjong-pairs', 'Game Strategy and Level Walkthroughs', 'Browse a strategy guide for each of the 20 games. Practice a bank shot, compare toll upgrades or follow the first ten gates in Puffin Rush.'],
   'puzzle-mechanics': ['plan-a-puzzle-route', 'Puzzle Strategy for Sorting, Matching and Routes', 'See when to keep an empty slot, how to count moves in a match-three puzzle and which paths leave space to reach the next checkpoint.'],
   'controls-and-devices': ['touch-controls-portrait-vs-landscape', 'Browser Game Controls on Mobile and Desktop', 'Check keyboard focus, touch gestures, screen orientation and accessibility settings. Find out what to try when a game stutters or a swipe misses.'],
   'playing-on-the-web': ['browser-game-save-data', 'Playing Browser Games • Saves and Permissions', 'Learn where your game saves live, what to check before clearing site data and how to review browser permissions with a child.'],
@@ -317,7 +333,7 @@ const quickReads = [
 ];
 const itemList = (articles) => ({ '@type': 'ItemList', numberOfItems: articles.length, itemListElement: articles.map((a, i) => ({ '@type': 'ListItem', position: i + 1, name: a.title, url: origin + articleUrl(a) })) });
 for (const label of Object.keys(genreInfo)) {
-  publish(genrePage(label,{games,gameList,gameUrl,findArticle,articleUrl,breadcrumbs,e}));
+  publish(genrePage(label,{games,gameList,gameUrl,findArticle,articleUrl,breadcrumbs,e,gameGuides}));
 }
 const scenes = [['bay','puffin'],['pool','velvet'],['tennis','padel']].map(([image,id])=>({
   image, game:games.find(game=>game.id===id)
@@ -325,7 +341,7 @@ const scenes = [['bay','puffin'],['pool','velvet'],['tennis','padel']].map(([ima
 const pool = gameUrl(scenes[1].game);
 publish({path:'/',title:'Free Online Games & Illustrated Guides',description:`Play ${games.length} free browser games, from eight-ball pool and mahjong to dirt bike racing. Preview the action or open an illustrated guide. No account needed.`,active:'home',art:artworks.sea,schema:[gameList, {...itemList(FEATURED), name:'Editor’s picks'}],main:`
 <section class="front-feature wrap" data-hero aria-label="Featured games" aria-roledescription="carousel">
-${scenes.map(({image,game},i)=>`<div class="featured-scene scene-${image}" data-hero-slide role="group" aria-label="${e(game.en.name)}"${i?' hidden':''}>${picture(artworks[image],!i,'(max-width: 670px) 660px, (max-width: 1550px) 96vw, 1440px')}</div>`).join('')}
+${scenes.map(({image,game},i)=>`<div class="featured-scene scene-${image}" data-hero-slide role="group" aria-label="${e(game.en.name)}"${i?' hidden':''}>${picture(artworks[image],!i,'(max-width: 670px) 100vw, (max-width: 1550px) 96vw, 1440px')}</div>`).join('')}
 <div class="front-intro">
 <h1>Free online<br> <em>games</em></h1>
 <p>Play ${games.length} games on mobile or desktop.<br> No downloads or sign-up.</p>
@@ -360,7 +376,7 @@ ${genreLinks()}
 </section>
 </div>` });
 
-publish({ path: '/guides.html', title: 'Browser game guides & puzzle strategy', description: 'Read level guides for Jelly Orchard, Bamboo Mist Mahjong and Corgi Crystal Guard. Find tips on puzzle strategy, browser saves and controls.', active: 'guides', crumbs: [['Guides', '/guides.html']], schema: [itemList(ARTICLES)], main: `
+publish({ path: '/guides.html', title: 'Browser game guides & puzzle strategy', description: 'Find a walkthrough for each of the 20 games, from eight-ball shots to fishing upgrades. Check browser controls, puzzle strategy and local saves.', active: 'guides', crumbs: [['Guides', '/guides.html']], schema: [itemList(ARTICLES)], main: `
 <div class="wrap library">${breadcrumbs([['Guides']])}<div class="guide-heading"><header class="page-intro"><h1>Game guides</h1><p class="lead">Look up a level, check the controls or find out where your progress is saved.</p></header>
 <form class="guide-search" id="find" action="/guides.html" role="search" aria-label="Filter guides"><label for="guide-query">Find a guide</label><div><input id="guide-query" type="search" name="q" placeholder="Try “saves” or “puzzles”" autocomplete="off"><button class="button" type="submit">Search</button></div><p id="search-status" role="status">${ARTICLES.length} guides to explore</p></form></div>
 <nav class="topic-pills" aria-label="Guide topics"><a href="/guides.html" aria-current="page">All guides</a>${topics.map(t => `<a href="${topicUrl(t)}">${t.short}</a>`).join('')}</nav>
@@ -379,22 +395,22 @@ for (const article of ARTICLES) {
   const sectionId = (i) => 'section-' + i;
   const related = article.related.map(findArticle);
   const art = covers[article.slug];
-  const isPick = FEATURED.some(item => item.slug === article.slug);
-  const updated = isPick ? '2026-12-16' : '2026-11-29';
+  const isPick = Boolean(article.gameId) || FEATURED.some(item => item.slug === article.slug);
+  const updated = modified(article);
   const game = games.find(g => g.id === article.gameId);
   const about = game ? {about: {'@type':'VideoGame','@id':origin + gameUrl(game) + '#game',name:game.en.name, url:origin + gameUrl(game)}} : {};
   const action = game ? `<a class="button" href="${gameUrl(game)}">${uiIcon('gamepad')}Play ${e(game.en.name)}</a>` : `<a class="button" href="/games.html">${uiIcon('gamepad')}Browse games</a>`;
   const exampleNote = game
-    ? `These moves use the levels in <a href="${gameUrl(game)}#details">${e(game.en.name)}</a> on Zupilo. Start the level from the beginning to follow along.`
+    ? `Check the <a href="${gameUrl(game)}#details">controls and scoring in ${e(game.en.name)}</a>. Open the level menu to replay an unlocked stage.`
     : 'These controls and save instructions apply to <a href="/games.html">Zupilo’s browser games</a>. Other sites may store progress differently.';
-  const schema = { '@type': 'Article', '@id': origin + path + '#article', headline: article.title, description: article.description, abstract: article.answer, inLanguage: 'en', articleSection: article.topic, author: { '@id': author['@id'] }, publisher: { '@id': organization['@id'] }, mainEntityOfPage: { '@id': origin + path + '#webpage' }, image: origin + art.src, ...about, dateModified: updated, wordCount: article.words, citation: article.references.map(r => r.url) };
+  const schema = { '@type': 'Article', isAccessibleForFree:true, '@id': origin + path + '#article', headline: article.title, description: article.description, abstract: article.answer, inLanguage: 'en', articleSection: article.topic, author: { '@id': author['@id'] }, publisher: { '@id': organization['@id'] }, mainEntityOfPage: { '@id': origin + path + '#webpage' }, image: origin + art.src, ...about, ...(article.updated ? {datePublished:article.updated} : {}), dateModified: updated, wordCount: article.words, citation: article.references.map(r => r.url) };
   publish({ path, title: searchTitles[article.slug] || article.title, description: article.description, active: 'guides', type: 'article', art, evidence: !!article.evidence, schema: [schema], crumbs: [['Guides', '/guides.html'], [article.topicData.short, topicUrl(article.topicData)], [article.title, path]], main: `
 <div class="reading-progress" aria-hidden="true"><span id="reading-progress"></span></div>
 <article class="wrap article-shell">${breadcrumbs([['Guides', '/guides.html'], [article.topicData.short, topicUrl(article.topicData)], [article.title]])}
 <div class="guide-opening"><div class="guide-intro"><header class="article-header"><a class="category" href="${topicUrl(article.topicData)}">${article.topicData.short}</a><h1>${e(article.title)}</h1><p class="lead">${e(article.description)}</p><div class="article-byline"><a href="/about.html#editors">By Zupilo Editorial</a><span>Updated <time datetime="${updated}">${displayDate.format(new Date(updated))}</time></span><span>${article.minutes} min read</span><button class="copy-link" type="button">Copy link</button><span class="copy-status" role="status"></span></div></header>
 
 <section class="quick-answer article-summary" id="quick-answer" aria-label="The short answer"><p class="eyebrow">The short answer</p><p>${e(article.answer)}</p>${isPick ? action : ''}</section>
-</div><figure class="article-cover${isPick ? ' guide-cover' : ''}">${art.video ? demo(art,true) : picture(art, true, '(max-width: 700px) 100vw, 75vw')}<figcaption>${e(article.caption || art.caption || 'Illustration · Zupilo')}</figcaption></figure></div>
+</div><figure class="article-cover${isPick ? ' guide-cover' : ''}${article.updated ? ' play-capture' : ''}">${art.video ? demo(art,true) : picture(art, true, '(max-width: 700px) 100vw, 75vw')}<figcaption>${e(article.caption || art.caption || 'Illustration · Zupilo')}</figcaption></figure></div>
 <div class="article-layout"><aside class="article-toc" aria-label="On this page"><p>In this guide</p><nav><a href="#quick-answer">The short answer</a>${article.evidence ? `<a href="#worked-example">${e(article.evidence.heading)}</a>` : ''}${article.sections.map(([title], i) => `<a href="#${sectionId(i)}">${e(title)}</a>`).join('')}<a href="#questions">Common questions</a><a href="#sources">${article.references.length ? 'Sources & further reading' : 'About the examples'}</a></nav></aside>
 <div class="prose">${article.evidence ? `<section class="evidence-section evidence-block" id="worked-example" aria-labelledby="worked-example-heading"><p class="eyebrow">An original Zupilo explainer</p><h2 id="worked-example-heading">${e(article.evidence.heading)}</h2><p>${e(article.evidence.summary)}</p>${article.evidence.html}</section>` : ''}
 <section class="takeaways"><h2>Keep these in mind</h2><ul>${article.takeaways.map(t => `<li>${e(t)}</li>`).join('')}</ul></section>

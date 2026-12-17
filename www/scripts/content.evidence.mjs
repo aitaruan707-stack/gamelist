@@ -3,7 +3,58 @@ const bottle = (name, colors) => `<div class="evidence-bottle"><strong>${name}</
 const bottles = (label, values) => `<div class="evidence-bottle-state"><p class="evidence-stage">${label}</p><div class="evidence-bottles">${values.map((colors, index) => bottle('ABCDE'[index], colors)).join('')}</div></div>`;
 const method = content => `<details class="evidence-method"><summary>How we checked this</summary>${content}</details>`;
 
+// Render the same level data the player sees, even when the reader disables JS.
+import {stages as flights} from '../games/puffin.mjs';
+import {stages as songs} from '../games/idol.mjs';
+import {stages as races} from '../games/stunt.mjs';
+
+function scorecard(caption, labels, rows) {
+  return `<div class="example-table practice-table"><table><caption>${caption}</caption>
+    <thead><tr>${labels.map(text=>`<th scope="col">${text}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(([label,...values])=>`<tr><th scope="row">${label}</th>${values.map(value=>`<td>${value}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+function flightPlan(stage) {
+  let total=5;
+  return stage.route.map(({lanes},index)=>{
+    const [left,right]=lanes.map(value=>value==='×2'?total*2:total+value);
+    const side=Number(right>left);
+    total=Math.max(left,right);
+    const gate=lanes[side];
+    return [index+1,side?'Right':'Left',gate==='×2'?gate:gate?'+'+gate:'Safe',total];
+  });
+}
+
 export const EVIDENCE = {
+  'puffin-rush-guide': {
+    heading:'Check your count at each gate',
+    summary:'Start with five birds. Read left and right as you face the lighthouse. A safe route through the clouds leaves the flock unchanged.',
+    html:scorecard('Level 1 without boosters',['Gate','Side','Effect','Birds'],flightPlan(flights[0]))
+  },
+  'nova-encore-guide': {
+    heading:'Rehearse the chorus on three keys',
+    summary:'Times start when the show begins. Press as each heart crosses the line. Use the seconds to find your place if you lose the beat.',
+    html:scorecard('Level 1 at '+songs[0].bpm+' BPM',['Note','Seconds','Lane','Key'],
+      songs[0].notes.map(({time,lane},i)=>[i+1,time.toFixed(2),['Left','Middle','Right'][lane],'ASD'[lane]]))
+  },
+  'nitro-skyline-guide': {
+    heading:'Find all the ramps in the first race',
+    summary:'Count the rows of gems and obstacles from the start. The approach column shows the gem to aim for in the row immediately before each jump.',
+    html:scorecard('Level 1 ramp sequence',['Row','Approach','Ramp'],
+      races[0].rows.flatMap((row,i,rows)=>row.ramp?[[i+1,...[rows[i-1],row].map(r=>['Left','Center','Right'][r.preferred+1])]]:[]))
+  },
+  'sunbay-express-guide': {
+    heading:'Compare two ways to collect $120',
+    summary:'Both runs use ordinary cars and manual gates. Buy the fare increase just after the third car. Each later crossing earns an extra $3.',
+    html:scorecard('Total earnings before upgrade costs',['Cars','Base fare','Raised fare'],
+      [3,6,12,16,17,24].map(n=>[n,'$'+5*n,n>17?'Finished':'$'+(15+8*(n-3))]))
+  },
+  'finfolk-bay-guide': {
+    heading:'What do the remaining casts need to earn?',
+    summary:'After your first trip back to the boat, check the sales total. Aim for at least the rounded average below on each of your last three casts.',
+    html:scorecard('Level 1 sales plan',['Sold','Still needed','Per cast'],[21,25,29,33,37].map(sold=>['$'+sold,'$'+(110-sold),'$'+Math.ceil((110-sold)/3)]))
+  },
   'sorting-puzzles': {
     heading: 'One spare bottle, two very different openings',
     summary: 'This original five-bottle example has a four-move solution. Splitting an already finished pair first spends two moves without opening any of the mixed bottles.',

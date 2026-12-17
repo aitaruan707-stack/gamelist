@@ -1,3 +1,28 @@
+export const coverText={
+  jelly:'A glowing diagonal cut divides pink fruit jelly on a white plate.',
+  mahjong:'Two matching lotus tiles light up on a layered mahjong board.',
+  defense:'A corgi wizard in a violet hat raises a star-tipped staff.',
+  prism:'Red, yellow and white tiles form a mosaic heart.',
+  velvet:'A black eight ball, cue and striped balls on teal felt.',
+  puffin:'Three puffins in goggles and red scarves fly through a gold hoop above the sea.',
+  glowcap:'Fireflies circle a glowing mushroom spirit among tree stumps.',
+  sunbay:'A queue of cars approaches two toll booths by the beach.',
+  wild:'Two foxes, a deer and a bear face rival bears in a woodland clearing.',
+  hoard:'A magnetic sweeper collects colored gems and coins.',
+  ping:'A red paddle meets a bouncing white ball on a seaside table.',
+  padel:'A yellow tennis ball beside a racket over a red clay court.',
+  slice:'A bright swipe splits a pink candy cat.',
+  stunt:'An orange car starts a barrel roll on a bridge at sunset.',
+  tide:'Four purple ghost ships surround a boat with red-striped sails.',
+  stamp:'A wooden stamp and a fox print beside the sample postcard.',
+  fishing:'A blue fish on a hook beneath a fishing boat.',
+  shuttle:'A badminton player reaches for the shuttle on a green court.',
+  idol:'A pop singer in lilac performs beside three rhythm lanes.',
+  moto:'A rider lifts the front wheel of a dirt bike over a desert jump.'
+};
+// Play frames are 16:9. The four illustrated covers retain their native dimensions.
+export const artSizes={defense:[768,1024],velvet:[1050,700],puffin:[1050,700],padel:[1200,800]};
+
 // Each poster pairs with one actual play frame. The four wide slots keep
 // their order in the same list as the compact games and the library.
 const captions={
@@ -32,7 +57,10 @@ export function coverPath(id){
 export function visual(id,index){
   const art=illustrated.has(id);
   const image='/'+coverPath(id);
-  return '<img class="'+(art?'poster-art':'play-frame')+'" width="960" height="'+(art?640:540)+'" src="'+image+'" alt="" decoding="async"'+(index>=6?' loading="lazy"':'')+'>';
+  const [width,height]=artSizes[id]||[960,540];
+  const medium=id==='puffin'||id==='padel'?`/assets/thumbs/${id}-720.webp 720w, `:'';
+  const sizes=wide.has(id)?'(max-width: 700px) 70vw, (max-width: 1100px) 45vw, 390px':'(max-width: 700px) 45vw, (max-width: 1100px) 25vw, 275px';
+  return `<img class="${art?'poster-art':'play-frame'}" width="${width}" height="${height}" src="${image}" srcset="/assets/thumbs/${id}.webp 480w, ${medium}${image} ${width}w" sizes="${sizes}" alt="" decoding="async" ${index>=3?'loading="lazy" fetchpriority="low"':''}>`;
 }
 export function seePlay(id,name,genre){
   return '<button type="button" class="see-play" aria-label="Preview '+name+'" title="Preview '+name+'" aria-haspopup="dialog" data-scene="'+id+'" data-title="'+name+'" data-genre="'+genre+'" data-tip="'+captions[id]+'" hidden>'+previewIcon+'</button>';

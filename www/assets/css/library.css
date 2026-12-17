@@ -30,6 +30,9 @@
 }
 .pick :focus-visible,.clip :focus-visible { outline-color:var(--gold); outline-offset:4px; }
 .pick-puffin { --wash:#053460; --sky:url('/assets/puffin-scene.webp'); --ink:#002850; --focus:21%; }
+@media(max-width:760px) {
+  .pick-puffin { --sky:url('/assets/thumbs/puffin-scene.webp'); }
+}
 .pick-velvet { --wash:#073538; --ink:#031c24; --focus:45%; }
 .pick-moto { --wash:#4f2030; --sky:url('/assets/moto-scene.webp'); --ink:#45202a; --focus:0%; }
 .pick::before, .pick::after { content:""; position:absolute; inset:0; z-index:-1; }
@@ -80,6 +83,10 @@
 .launch:active, [data-clip]:active { transform:translateY(2px); }
 .pick-switch {
   display:grid; grid-template-rows:repeat(3,1fr); gap:8px; width:clamp(254px,25vw,364px);
+}
+/* Keep the grid in place until the gallery handlers attach. */
+@media (scripting: enabled) and (max-width:940px) {
+  .picks .pick-switch[hidden] { display:grid !important; visibility:hidden; }
 }
 .pick-switch button {
   display:flex; align-items:center; gap:clamp(10px,1.2vw,18px); padding:8px;

@@ -74,7 +74,7 @@ test('The reading list covers each canonical page once and links to every game d
   const md=await read('llms.txt'),urls=locations(await read('sitemap.xml'));
   const listed=links(md);
   assert.match(md,/^## Featured guides$/m);
-  assert.equal(urls.filter(url=>url.startsWith(base+'guides/')).length,16);
+  assert.equal(urls.filter(url=>url.startsWith(base+'guides/')).length,33);
   assert.equal(urls.filter(url=>url.startsWith(base+'topics/')).length,5);
   assert.equal(new Set(urls).size,urls.length);
   assert.equal(new Set(listed).size,listed.length);
