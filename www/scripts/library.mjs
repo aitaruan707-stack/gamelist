@@ -46,7 +46,7 @@ function showcase(games) {
   return `<section class="picks" aria-label="Featured games">
     <div aria-live="polite" aria-atomic="true">
       ${picks.map(({id,en,slug,tagline},i)=>`<div class="pick pick-${id}" data-pick="${id}"${i?' hidden':''}>
-        <img class="pick-cover" src="/assets/${id}.webp" alt="" ${i?'loading="lazy"':'fetchpriority="high"'}>
+        <img class="pick-cover" src="/assets/${id}.webp" ${id==='puffin'?'srcset="/assets/thumbs/puffin.webp 480w, /assets/thumbs/puffin-720.webp 720w, /assets/puffin.webp 1050w" sizes="(max-width: 760px) 68vw, 840px"':''} alt="" ${i?'loading="lazy"':'fetchpriority="high"'}>
         <div class="pick-copy">
           <div class="pick-kicker">${star} Featured game</div>
           <h2>${en.name.split(' ').map(t=>`<span>${escape(t)}</span>`).join(' ')}</h2>

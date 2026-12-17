@@ -1,5 +1,5 @@
 // Static entries keep the game descriptions readable without running the engine.
-import {coverPath} from './game-art.mjs';
+import {coverPath,coverText,artSizes} from './game-art.mjs';
 import {tourGames} from './tour.mjs';
 import {collection} from './collection.mjs';
 import {details,detailSchema} from './details.mjs';
@@ -73,30 +73,6 @@ export const catalogue=[
       ]}},
   ...collection,...tourGames.map(g=>({...g,en:{...g.en,...tourCopy[g.id]}}))
 ];
-const coverText={
-  jelly:'A glowing diagonal cut divides pink fruit jelly on a white plate.',
-  mahjong:'Two matching lotus tiles light up on a layered mahjong board.',
-  defense:'A corgi wizard in a violet hat raises a star-tipped staff.',
-  prism:'Red, yellow and white tiles form a mosaic heart.',
-  velvet:'A black eight ball, cue and striped balls on teal felt.',
-  puffin:'Three puffins in goggles and red scarves fly through a gold hoop above the sea.',
-  glowcap:'Fireflies circle a glowing mushroom spirit among tree stumps.',
-  sunbay:'A queue of cars approaches two toll booths by the beach.',
-  wild:'Two foxes, a deer and a bear face rival bears in a woodland clearing.',
-  hoard:'A magnetic sweeper collects colored gems and coins.',
-  ping:'A red paddle meets a bouncing white ball on a seaside table.',
-  padel:'A yellow tennis ball beside a racket over a red clay court.',
-  slice:'A bright swipe splits a pink candy cat.',
-  stunt:'An orange car starts a barrel roll on a bridge at sunset.',
-  tide:'Four purple ghost ships surround a boat with red-striped sails.',
-  stamp:'A wooden stamp and a fox print beside the sample postcard.',
-  fishing:'A blue fish on a hook beneath a fishing boat.',
-  shuttle:'A badminton player reaches for the shuttle on a green court.',
-  idol:'A pop singer in lilac performs beside three rhythm lanes.',
-  moto:'A rider lifts the front wheel of a dirt bike over a desert jump.'
-};
-// Play frames are 16:9. The four illustrated covers retain their native dimensions.
-const artSizes={defense:[768,1024],velvet:[1050,700],puffin:[1050,700],padel:[1200,800]};
 export function gameArt(g){
   const [width,height]=artSizes[g.id]||[960,540];
   return {path:coverPath(g.id),width,height,alt:coverText[g.id]};
@@ -104,13 +80,16 @@ export function gameArt(g){
 export function filename(g,zh=false){return g.slug+(zh?'-zh':'')+'.html';}
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const jsonLd=data=>JSON.stringify(data).replaceAll('<','\\u003c');
-function markup(g,base,games){
+function markup(g,base,games,guide){
   const portal=games.length>1;
   const content=g.en;
   const title=content.name+' – '+content.title+' | '+siteName,url=base+filename(g);
   const art=gameArt(g);
   const {path,width,height,alt}=art,image=base+path;
   const page=detailSchema(g,url,base,portal);
+  if(guide) {
+    page.relatedLink=base+'guides/'+guide.slug+'.html';
+  }
   page.primaryImageOfPage={'@type':'ImageObject',url:image,width,height,description:alt};
   const publisher={'@type':'Organization',name:siteName};
   if(portal)Object.assign(publisher,{'@id':base+'#organization',url:base});
@@ -169,7 +148,7 @@ function markup(g,base,games){
   <div id="curtain" hidden><section id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"></section></div>
   <div id="toast" role="status"></div>
   <div id="effects" role="status" aria-live="polite"></div>
-  ${details(g,games,stages,art)}
+  ${details(g,games,stages,art,guide)}
   <noscript><p>Enable JavaScript to play.</p></noscript>
 </body>
 </html>\n`;
@@ -183,12 +162,15 @@ function redirect(start,base){
 <noscript><meta http-equiv="refresh" content="0;url=${filename(start)}"></noscript>
 </head><body><a href="${filename(start)}">${start.en.name}</a></body></html>\n`;
 }
-function sitemap(pages,manifest){
+function sitemap(pages,manifest,guides){
+  const articles=new Map(guides.map(a=>[a.url,a]));
   const images=new Map(manifest.map(g=>[g.url,g.image]));
   const rows=[...new Set([...pages,...images.keys()])].map(url=>{
-    const image=images.get(url);
+    const article=articles.get(url);
+    const image=images.get(url) || article?.image;
+    const modified=article?'<lastmod>'+article.modified+'</lastmod>':'';
     const art=image?'<image:image><image:loc>'+escape(image)+'</image:loc></image:image>':'';
-    return '  <url><loc>'+escape(url)+'</loc>'+art+'</url>';
+    return '  <url><loc>'+escape(url)+'</loc>'+modified+art+'</url>';
   });
   return '<?xml version="1.0" encoding="UTF-8"?>\n'+
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'+
@@ -232,11 +214,6 @@ export async function renderPages(folder,games=catalogue,base='https://'+domain+
   const manifest=games.map(g=>({slug:g.slug,name:g.en.name,genre:g.genre,levels:stages,
     url:base+filename(g),details:base+filename(g)+'#details',description:g.en.summary,image:base+coverPath(g.id)}));
   await writeFile(join(folder,'api/v1/games.json'),JSON.stringify(manifest,null,2)+'\n');
-  for(const g of games){
-    await writeFile(join(folder,filename(g)),markup(g,base,games));
-    // Keep shared preview bookmarks working. New standalone sites only ship English URLs.
-    if(folder===root)await writeFile(join(folder,filename(g,true)),redirect(g,base));
-  }
   let pages=[];
   const discovery={guides:[],collections:[],featured:new Set()};
   if(portal){
@@ -247,7 +224,12 @@ export async function renderPages(folder,games=catalogue,base='https://'+domain+
   }else{
     await writeFile(join(folder,'index.html'),redirect(games[0],base));
   }
-  await writeFile(join(folder,'sitemap.xml'),sitemap(pages,manifest));
+  for(const g of games){
+    await writeFile(join(folder,filename(g)),markup(g,base,games,discovery.gameGuides?.get(g.id)));
+    // Keep shared preview bookmarks working. New standalone sites only ship English URLs.
+    if(folder===root)await writeFile(join(folder,filename(g,true)),redirect(g,base));
+  }
+  await writeFile(join(folder,'sitemap.xml'),sitemap(pages,manifest,discovery.guides));
   await writeFile(join(folder,'robots.txt'),'User-agent: *\nAllow: /\nDisallow: /site.json\nDisallow: /tests/\nDisallow: /scripts/\n\nSitemap: '+base+'sitemap.xml\n');
   await writeFile(join(folder,'llms.txt'),readingList(base,manifest,pages,discovery));
 }

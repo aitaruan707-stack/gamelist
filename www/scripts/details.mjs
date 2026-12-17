@@ -145,7 +145,7 @@ function relatedGames(feature,games){
   </section>`;
 }
 
-export function details(g,games,stages,art={path:coverPath(g.id),width:960,height:540,alt:g.en.name}) {
+export function details(g,games,stages,art={path:coverPath(g.id),width:960,height:540,alt:g.en.name},guide) {
   const {id,en,slug}=g, note=g.note||notes[id], feature=features[id], name=escape(en.name);
   const portal=games.length>1;
   // Standalone bundles ship only the cover. The portal always has a gameplay frame.
@@ -194,7 +194,7 @@ export function details(g,games,stages,art={path:coverPath(g.id),width:960,heigh
             <strong>${glyph('tip')}Strategy tip</strong>
             <h2 id="strategy-title">${escape(feature.tip)}</h2>
             <p>${escape(note.advice)}</p>
-            ${portal?`<a class="detail-read" href="guides/${note.guide}.html">${escape(note.link)} ${glyph('arrow')}</a>`:''}
+            ${portal?`<a class="detail-read" href="guides/${guide?.slug || note.guide}.html">${escape(guide?.link || note.link)} ${glyph('arrow')}</a>`:''}
           </aside>
           ${portal?relatedGames(feature,games):''}
         </div>

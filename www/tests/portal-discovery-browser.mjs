@@ -91,7 +91,7 @@ try {
   assert.ok(await p.locator('#guide-results .story:visible').count()>0);
   await p.locator('#guide-query').fill('no_such_topic');
   await p.locator('#clear-search').click();
-  assert.equal(await p.locator('#guide-results .story:visible').count(),16);
+  assert.equal(await p.locator('#guide-results .story:visible').count(),33);
   for(const w of [320,390,741,1440])await resize(w);
   await shot('guides');
   const plain=await browser.newPage({javaScriptEnabled:false,viewport:{width:375,height:740}});

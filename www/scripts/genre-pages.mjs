@@ -10,17 +10,17 @@ export const genreInfo = {
   Sports: {
     title:'Free Sports Games • Pool, Tennis and Badminton',
     intro:'Share a screen for eight-ball, try a tennis tie-break on clay or practice a spinning serve in table tennis. For a short badminton match, choose seven points.',
-    reading:'touch-controls-portrait-vs-landscape'
+    reading:'velvet-eight-guide'
   },
   Action: {
     title:'Free Action Games • Flying, Survival and Sailing',
     intro:'In Puffin Rush you steer a whole flock. If you prefer to pick your own route, weave around tree stumps in Glowcap Grove or sail between reefs in Tempest Tails.',
-    reading:'browser-game-lag'
+    reading:'puffin-rush-guide'
   },
   Racing: {
     title:'Free Racing Games • Dirt Bikes and Stunt Cars',
     intro:'Race the clock on a dirt bike in Mesa Moto or chase a rival above the bay in Nitro Skyline. Both reward clean landings, but the run-up to each ramp feels different.',
-    reading:'keyboard-controls-not-working'
+    reading:'mesa-moto-guide'
   },
   Strategy: {
     title:'Free Strategy Games • Tower Defense, Merging and Management',
@@ -30,7 +30,7 @@ export const genreInfo = {
   Casual: {
     title:'Free Casual Games • Fishing, Collecting, Candy and Music',
     intro:'Try a steady hand with the fishing line or draw a path through a vault of gems. For a faster beat, put a stage outfit together and tap along in Nova Encore.',
-    reading:'controls-and-progress'
+    reading:'finfolk-bay-guide'
   }
 };
 const moves = {
@@ -52,7 +52,7 @@ const moves = {
   sunbay:'Sweep across the booths to collect fares. If the line keeps growing between passes, put the next payout toward another lane.',
   hoard:'Draw a curve through a dense cluster of gems, then bank the haul and sort it by color before buying an upgrade.',
   slice:'Tap to weaken the shell. Charge a slice and swipe across the widest part of the candy figure.',
-  idol:'Check the requested outfit, accessory and hair color before taking the stage. Watch all three lanes for the first beat.',
+  idol:'Check the requested outfit, accessory and fabric color before taking the stage. Watch all three lanes for the first beat.',
   fishing:'Watch the direction of a school before lowering the hook. Guide it into the path of a valuable fish and reel the catch aboard.'
 };
 const route = label => '/collections/' + label.toLowerCase() + '.html';
@@ -60,7 +60,7 @@ export function genreLinks(current='', footer=false) {
   return `<nav class="${footer?'genre-footer':'genre-links'}" aria-label="${footer?'Footer game categories':'Browse games by genre'}">${Object.keys(groups).map(label =>
     `<a href="${route(label)}"${current===label?' aria-current="page"':''}>${footer?'':`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${categoryPaths[label]}"/></svg>`}${label}</a>`).join('')}</nav>`;
 }
-export function genrePage(label, {games,gameList,gameUrl,findArticle,articleUrl,breadcrumbs,e}) {
+export function genrePage(label, {games,gameList,gameUrl,findArticle,articleUrl,breadcrumbs,e,gameGuides}) {
   const {title,intro,reading} = genreInfo[label];
   const lineup = groups[label].map(id=>games.find(g=>g.id===id));
   const guide = findArticle(reading);
@@ -79,7 +79,8 @@ export function genrePage(label, {games,gameList,gameUrl,findArticle,articleUrl,
       <a class="game-frame" href="${gameUrl(game)}" aria-label="Open ${e(game.en.name)}"><img src="/assets/plays/${game.id}.webp" alt="" width="960" height="540" ${i>1?'loading="lazy"':''}></a>
       <div><span class="category">${e(game.genre)}</span><h2>${e(game.en.name)}</h2><p>${e(moves[game.id])}</p>
       <div class="game-options"><a class="button" href="${gameUrl(game)}">Play <span class="visually-hidden">${e(game.en.name)}</span></a>
-      <a href="${gameUrl(game)}#details">How to play<span class="visually-hidden"> ${e(game.en.name)}</span></a></div></div></li>`).join('')}</ul>
+      <a href="${gameUrl(game)}#details">How to play<span class="visually-hidden"> ${e(game.en.name)}</span></a>
+      <a href="${articleUrl(gameGuides.get(game.id))}">Guide<span class="visually-hidden"> for ${e(game.en.name)}</span></a></div></div></li>`).join('')}</ul>
     <aside class="more-reading"><span>Related guide</span><a href="${articleUrl(guide)}">${e(guide.title)} →</a></aside>
   </div>`};
 }

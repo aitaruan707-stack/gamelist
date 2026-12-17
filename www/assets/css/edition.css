@@ -182,17 +182,21 @@ body, body.inner-page {background:var(--paper)}
 .game-frame:hover img {transform:scale(1.05)}
 .collection-list h2 {font:700 clamp(23px,2vw,32px)/1.08 var(--display);letter-spacing:-.03em;margin:3px 0 10px;text-wrap:balance}
 .collection-list p {font-size:16px;line-height:1.5;color:#574d68;margin-bottom:18px}
-.game-options {display:flex;align-items:center;gap:20px;font-size:15px}
+.game-options {display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;font-size:15px}
 .more-reading span {display:block;color:var(--muted);font-size:14px}
 .more-reading a {font:600 21px/1.4 var(--display)}
 .guide-opening {margin:32px 0 44px;border-bottom:1px solid var(--rule);padding-bottom:38px}
 .guide-intro,.guide-heading > * {min-width:0}
 .article-header {margin:0 0 22px}
-.article-header h1 {margin-top:12px;font-size:clamp(33px,3.25vw,49px);line-height:1.09}
+.practice-table table {min-width:0;font-variant-numeric:tabular-nums}
+.practice-table :is(th,td) {padding:9px clamp(5px,2vw,13px)}
+.practice-table tbody tr:nth-child(even) {background:#f8f4ff}
+.article-header h1 {letter-spacing:-.025em;margin-top:12px;font-size:clamp(33px,3.25vw,49px);line-height:1.09}
 .article-header .lead {margin-bottom:15px;font-size:18px}
 .article-byline {gap:6px 14px}
 .article-byline .copy-status:empty {display:none}
 .article-cover {margin:0;min-width:0;align-self:center}
+.article-cover.play-capture img {aspect-ratio:16/9;height:auto}
 .article-cover img {box-shadow:none;border-radius:16px}
 .article-cover figcaption {font-size:14px;line-height:1.55;font-style:normal;color:var(--muted)}
 .article-summary {padding:6px 0 6px 19px;border:none;border-left:4px solid #efa934;border-radius:0;background:none;margin:0}
