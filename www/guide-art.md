@@ -1,0 +1,62 @@
+# Zupilo guide illustrations
+
+## Published guide covers
+
+The current sixteen mappings live in `scripts/platform.mjs`. Each article uses an individual asset in `assets/guides/`, with matching art on guide and topic cards. Captions identify what to look for.
+
+- Six game captures cover the two-cut solution, the lotus pair, tower placement, saved levels, the Mesa Moto finish and the Glowcap Grove settings panel.
+- Three unmodified editorial photographs of phone use, a gaming station and a desk come from the project's earlier `www/assets/editorial/` at revision `f7db849a`. Their original full and small files are copied under `assets/guides/`. The images illustrate situations and do not represent a specific user or the editorial team.
+- Seven original SVG diagrams illustrate bottle capacity, a tile swap, location permissions, local versus cloud saves, missing frames, route planning and move limits. The site uses the vectors directly. Run `node scripts/render-guide-art.mjs` with Playwright and cwebp available to update the WebP versions for social sharing.
+- `tests/guide-art-browser.mjs` verifies the browser's actual card-to-article image mapping and loading, including mobile widths.
+
+## Earlier art direction
+
+The following prompts document the earlier illustrations. They are archived here for provenance and no longer drive the guide cards.
+
+## Jelly Orchard
+
+[Full cover](assets/fantasy/guide-slice.webp) · [Small](assets/fantasy/guide-slice-small.webp) · [Thumbnail](assets/fantasy/guide-slice-thumb.webp)
+
+Make an ORIGINAL single landscape 3:2 full-bleed editorial cover illustration for a premium casual mobile game strategy guide. Gorgeous stylized 3D game key art with painterly polish, bold simplified shapes with glossy materials, richly saturated colors, dimensional rim lighting and strong depth of field. A gorgeous image with one instantly readable subject even at small thumbnail size. Fill frame, keep main subjects in middle 64 percent horizontally and centered slightly ABOVE center vertically (40% from the top), the bottom quarter should be naturally quieter scenery, uninterrupted by borders or graphics, as a title will be added later in HTML. Absolutely NO typography, lettering, watermark, border, logo, frame, banners, interface overlay or text of any kind. No cats. A luminous raspberry-red, translucent plump fruit jelly has just split diagonally into two cleanly separated halves hovering mid air, a single straight brilliant pale yellow motion streak like a swipe goes through the gap from bottom left to upper right, juice beads sparkle in the air. Each half encases a small yellow gold five-pointed star candy, the stars are clearly separated. A couple strawberries and fresh leaves flying next to them. A sunny peach and tangerine orchard with creamy sky, dappled green foliage out of focus at the edges. Bright and juicy, joyful, tactile and delicious. Focus on the split jelly halves. No faces, no animals, no hands, no cutting instrument.
+
+## Bamboo Mist Mahjong
+
+[Full cover](assets/fantasy/guide-pairs.webp) · [Small](assets/fantasy/guide-pairs-small.webp) · [Thumbnail](assets/fantasy/guide-pairs-thumb.webp)
+
+Make an ORIGINAL single landscape 3:2 full-bleed editorial cover illustration for a premium casual mobile game strategy guide. Gorgeous stylized 3D game key art with painterly polish, bold simplified shapes with glossy materials, richly saturated colors, dimensional rim lighting and strong depth of field. A gorgeous image with one instantly readable subject even at small thumbnail size. Fill frame, keep main subjects in middle 64 percent horizontally and centered slightly ABOVE center vertically (40% from the top), the bottom quarter should be naturally quieter scenery, uninterrupted by borders or graphics, as a title will be added later in HTML. Absolutely NO typography, lettering, watermark, border, logo, frame, banners, interface overlay or text of any kind. No cats. Two matching chunky ivory mahjong tiles are lifting up slightly from a layered board of mahjong tiles, both faces clearly towards camera at a three-quarter angle. Both matching tiles have exactly the same simple engraved single circular red and green ornamental coin medallion (one dot suit), tasteful golden edge highlights and thick jade green bases. The tiles are luminous in a pool of soft golden sunshine against a tranquil deep emerald and misty green bamboo grove backdrop. A couple of windblown bamboo leaves. Captivating clean premium zen fantasy puzzle. No letters, no numbers, no writing on tiles, no animals or hands.
+
+## Corgi Crystal Guard
+
+[Full cover](assets/fantasy/guide-towers.webp) · [Small](assets/fantasy/guide-towers-small.webp) · [Thumbnail](assets/fantasy/guide-towers-thumb.webp)
+
+Make an ORIGINAL single landscape 3:2 full-bleed editorial cover illustration for a premium casual mobile game strategy guide. Gorgeous stylized 3D game key art with painterly polish, bold simplified shapes with glossy materials, richly saturated colors, dimensional rim lighting and strong depth of field. A gorgeous image with one instantly readable subject even at small thumbnail size. Fill frame, keep main subjects in middle 64 percent horizontally and centered slightly ABOVE center vertically (40% from the top), the bottom quarter should be naturally quieter scenery, uninterrupted by borders or graphics, as a title will be added later in HTML. Absolutely NO typography, lettering, watermark, border, logo, frame, banners, interface overlay or text of any kind. No cats. Exciting tiny magical tower defense battlefield at blue hour, low dynamic view. Hero subjects are two small round stone turrets with gold trim, each topped with a luminous levitating faceted bright icy cyan diamond crystal. One larger tower at left and one a little farther back on right. Brilliant magical cyan arcs converge from the towers to freeze a wave of several tiny cute round dark shadow blobs with glowing yellow oval eyes on the stone path in the gap between, bright gold sparks at the impact. A blue and indigo enchanted forest with distant violet portals, warm ember rim light. Clear silhouettes and strong impactful fantasy atmosphere. No human, no cat, no dog.
+
+## Controls and progress
+
+[Full cover](assets/fantasy/guide-progress.webp) · [Small](assets/fantasy/guide-progress-small.webp) · [Thumbnail](assets/fantasy/guide-progress-thumb.webp)
+
+Make an ORIGINAL single landscape 3:2 full-bleed editorial cover illustration for a premium casual mobile game strategy guide. Gorgeous stylized 3D game key art with painterly polish, bold simplified shapes with glossy materials, richly saturated colors, dimensional rim lighting and strong depth of field. A gorgeous image with one instantly readable subject even at small thumbnail size. Fill frame, keep main subjects in middle 64 percent horizontally and centered slightly ABOVE center vertically (40% from the top), the bottom quarter should be naturally quieter scenery, uninterrupted by borders or graphics, as a title will be added later in HTML. Absolutely NO typography, lettering, watermark, border, logo, frame, banners, interface overlay or text of any kind. No cats. On a warm sunny apricot desk in a cozy sunlit gamer's studio, a stylish oversized toy-like rounded lavender gamepad with an ivory d-pad and four candy-colored buttons leans against a single turquoise mini tablet in landscape orientation. On its saturated sapphire screen there is a big single 3D golden star medal with a small green check badge, representing a level saved on this device. A tiny succulent in a pot at the edge and softly blurred buttery warm lit background. Art-directed playful still life, cozy morning sunshine and cool blue and lilac forms, glossy tactile materials. No people, no animals, no clouds, no arrows, no letters, no words, no numbers.
+
+## Keyboard focus
+
+[Full cover](assets/fantasy/guide-keys.webp) · [Small](assets/fantasy/guide-keys-small.webp) · [Thumbnail](assets/fantasy/guide-keys-thumb.webp)
+
+Single ORIGINAL full bleed 3:2 landscape cover artwork for an illustrated browser gaming guide, beautiful premium stylized 3D casual game art with a painterly finish. Instantly readable shapes at thumbnail size. Bold richly saturated colors, dimensional materials and rim light, impressive volumetric lighting, beautiful depth of field. Strong single focal point centered in the middle 60% of the frame, balanced for wide cropping. No people or animals. No text, lettering, numbers, watermarks, logos or banners. No cats. A macro perspective of a colorful high quality mechanical keyboard on a cozy indigo gaming desk in warm sunset lighting. The four large chunky glossy arrow keys in a standard inverted T are glowing with cyan and blue light, in focus, with bold white left, down, right, up arrow symbols atop them. Other softly blurred lavender keycaps in background are blank. A large floating shiny white mouse pointer cursor touches the up arrow, with a tiny golden focus ring and a few magical sparks.
+
+## Puzzle routes
+
+[Full cover](assets/fantasy/guide-route.webp) · [Small](assets/fantasy/guide-route-small.webp) · [Thumbnail](assets/fantasy/guide-route-thumb.webp)
+
+Single ORIGINAL full bleed 3:2 landscape cover artwork for an illustrated browser gaming guide, beautiful premium stylized 3D casual game art with a painterly finish. Instantly readable shapes at thumbnail size. Bold richly saturated colors, dimensional materials and rim light, impressive volumetric lighting, beautiful depth of field. Strong single focal point centered in the middle 60% of the frame, balanced for wide cropping. No people or animals. No text, lettering, numbers, watermarks, logos or banners. No cats. A miniature isometric square game board floating among soft puffy sunset clouds, a miniature tidy 3D maze of stacked blocky mint grass-covered stone squares. A single delightful bright golden path with several right angle turns across the grass leads from an adorable red pawn in foreground to a miniature checkered finish flag in background. Whimsical tactile toy diorama, island adventure setting, aqua and azure sky.
+
+## Timed puzzles
+
+[Full cover](assets/fantasy/guide-timer.webp) · [Small](assets/fantasy/guide-timer-small.webp) · [Thumbnail](assets/fantasy/guide-timer-thumb.webp)
+
+Single ORIGINAL full bleed 3:2 landscape cover artwork for an illustrated browser gaming guide, beautiful premium stylized 3D casual game art with a painterly finish. Instantly readable shapes at thumbnail size. Bold richly saturated colors, dimensional materials and rim light, impressive volumetric lighting, beautiful depth of field. Strong single focal point centered in the middle 60% of the frame, balanced for wide cropping. No people or animals. No text, lettering, numbers, watermarks, logos or banners. No cats. A gleaming chunky gold hourglass with vivid flowing pink sand and polished plum enamel caps stands on a rich indigo game board beside scattered glossy diamond shaped, square, and heart shaped puzzle gems in green, pink and aqua, angled like a dynamic match three puzzle. A trail of glowing golden grains spirals around the hourglass, sparkling points of light, violet night. Cinematic playful atmosphere.
+
+## Accessibility settings
+
+[Full cover](assets/fantasy/guide-focus.webp) · [Small](assets/fantasy/guide-focus-small.webp) · [Thumbnail](assets/fantasy/guide-focus-thumb.webp)
+
+Single ORIGINAL full bleed 3:2 landscape cover artwork for an illustrated browser gaming guide, beautiful premium stylized 3D casual game art with a painterly finish. Instantly readable shapes at thumbnail size. Bold richly saturated colors, dimensional materials and rim light, impressive volumetric lighting, beautiful depth of field. Strong single focal point centered in the middle 60% of the frame, balanced for wide cropping. No people or animals. No text, lettering, numbers, watermarks, logos or banners. No cats. A close-up of a playful modern game options panel in the form of three stacked physical horizontal slider controls, each one with one round colorful enamel knob in a different position on a polished white enamel rail, in an airy pastel sky blue studio. A bright yellow raised sun emblem for brightness, a pair of interlocking high contrast dark navy and white circles and an orange speaker symbol are aligned on their left side. Premium tactile physical toy design for a game accessibility settings article. No letters, no text.
