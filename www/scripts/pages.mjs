@@ -8,7 +8,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
-const {domain,name:siteName}=JSON.parse(await readFile(join(root,'site.json')));
+const {domain,name:siteName,publisher:adPublisher}=JSON.parse(await readFile(join(root,'site.json')));
 const {stages}=JSON.parse(await readFile(join(root,'api/v1/config.json')));
 // The tour's internal category labels are too broad for individual page titles.
 const tourCopy={
@@ -131,6 +131,7 @@ function markup(g,base,games){
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="${g.color}">
+  <meta name="google-adsense-account" content="${escape(adPublisher)}">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <title>${escape(title)}</title>
   <meta name="description" content="${escape(content.summary)}">

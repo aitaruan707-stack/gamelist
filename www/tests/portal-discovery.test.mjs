@@ -5,13 +5,24 @@ import { catalogue,filename } from '../scripts/pages.mjs';
 import { groups } from '../scripts/library.mjs';
 
 const read = path => readFile(new URL('..'+path,import.meta.url),'utf8');
-const base = 'https://'+JSON.parse(await read('/site.json')).domain;
+const {domain, publisher} = JSON.parse(await read('/site.json'));
+const base = 'https://'+domain;
 const urls = [...(await read('/sitemap.xml')).matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]);
 const paths = urls.map(url=>new URL(url).pathname);
 const getPage = path => read(path==='/'?'/index.html':path);
 const graph = html => JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
 const tags = html => Object.fromEntries([...html.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]*)">/g)].map(m=>[m[1],m[2]]));
 const names = new Set(catalogue.map(g=>'/'+filename(g)));
+
+test('All indexed pages and ads.txt identify the configured AdSense publisher',async()=>{
+  assert.match(publisher,/^ca-pub-[0-9]{16}$/);
+  assert.equal((await read('/ads.txt')).trim(), 'google.com, '+publisher.slice(3)+', DIRECT, f08c47fec0942fa0');
+  for(const path of paths) {
+    const head = (await getPage(path)).split('</head>')[0];
+    assert.equal(tags(head)['google-adsense-account'], publisher, path);
+    assert.equal(head.split('name="google-adsense-account"').length, 2, path);
+  }
+});
 
 test('Every genre presents its games, how-to links and first moves in the same order as its structured list',async()=>{
   const home = await getPage('/');
