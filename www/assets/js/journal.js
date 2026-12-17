@@ -26,93 +26,173 @@ if (menu && navigation) {
 const hero = document.querySelector('[data-hero]');
 if (hero && hero.querySelector('[data-hero-slide]')) {
   const slides = [...hero.querySelectorAll('[data-hero-slide]')];
-  // Warm the remaining scenes so the first manual change has artwork ready.
-  for (const image of hero.querySelectorAll('[data-hero-slide][hidden] img')) {
-    image.fetchPriority = 'low';
-    image.loading = 'eager';
-  }
+  const actions = [...hero.querySelectorAll('[data-hero-cta]')];
   const dots = [...hero.querySelectorAll('button[data-hero-index]')];
-  const stepButtons = [...hero.querySelectorAll('button[data-hero-step]')];
-  const pause = hero.querySelector('button[data-hero-pause]');
-  const status = hero.querySelector('[data-hero-status]');
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let current = Math.max(0, slides.findIndex(slide => !slide.hidden));
-  let pausedByUser = reducedMotion.matches;
-  let hovered = window.matchMedia('(hover: hover)').matches && hero.matches(':hover');
-  let timer;
-
-  function showSlide(index, announce = false) {
-    if (!Number.isInteger(index)) return;
-    current = ((index % slides.length) + slides.length) % slides.length;
-    for (const [i, slide] of slides.entries()) {
-      slide.hidden = i !== current;
-      slide.classList.toggle('is-active', i === current);
-    }
-    for (const dot of dots) {
-      dot.setAttribute('aria-pressed', String(Number(dot.dataset.heroIndex) === current));
-    }
-    if (status && announce) status.textContent = `Slide ${current + 1} of ${slides.length}.`;
-  }
-
-  function scheduleRotation() {
-    window.clearTimeout(timer);
-    if (pause) {
-      pause.setAttribute('aria-pressed', String(pausedByUser));
-      const label = pausedByUser ? 'Resume rotation' : 'Pause rotation';
-      pause.textContent = label;
-      pause.setAttribute('aria-label', label);
-    }
-    if (slides.length < 2 || pausedByUser || hovered || document.hidden || hero.contains(document.activeElement)) return;
-    timer = window.setTimeout(() => {
-      showSlide(current + 1);
-      scheduleRotation();
-    }, 7000);
-  }
-
-  function navigateTo(index) {
-    showSlide(index, true);
-    scheduleRotation();
-  }
-
-  for (const control of hero.querySelectorAll('[data-hero-controls], button[data-hero-index], button[data-hero-step], button[data-hero-pause]')) {
-    control.hidden = slides.length < 2;
-  }
-  for (const dot of dots) {
-    dot.addEventListener('click', () => navigateTo(Number(dot.dataset.heroIndex)));
-  }
-  for (const button of stepButtons) {
-    button.addEventListener('click', () => navigateTo(current + Number(button.dataset.heroStep)));
-  }
-  if (pause) {
-    pause.addEventListener('click', () => {
-      pausedByUser = !pausedByUser;
-      scheduleRotation();
+  const controls = hero.querySelector('[data-hero-controls]');
+  let current = 0;
+  function showSlide(index) {
+    current = (index + slides.length) % slides.length;
+    slides.forEach((slide,i) => {
+      slide.hidden = actions[i].hidden = i !== current;
+      dots[i].setAttribute('aria-pressed', String(i === current));
     });
+    hero.querySelector('[data-hero-status]').textContent =
+      `${slides[current].getAttribute('aria-label')}, ${current + 1} of ${slides.length}`;
   }
-  hero.addEventListener('keydown', event => {
-    if (!event.target.closest('button[data-hero-index], button[data-hero-step], button[data-hero-pause]')) return;
+  controls.hidden = slides.length < 2;
+  controls.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const {heroStep,heroIndex} = button.dataset;
+    showSlide(heroStep ? current + Number(heroStep) : Number(heroIndex));
+  });
+  controls.addEventListener('keydown', event => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    navigateTo(current + (event.key === 'ArrowRight' ? 1 : -1));
+    showSlide(current + (event.key === 'ArrowRight' ? 1 : -1));
+    dots[current].focus();
   });
-  hero.addEventListener('pointerenter', event => {
-    if (event.pointerType === 'touch') return;
-    hovered = true;
-    scheduleRotation();
+}
+
+// Home uses the same game names, genres, categories and aliases as the catalogue.
+// Keep the native games form as a fallback and only build suggestions on input.
+const homeSearch = document.querySelector('.home-search');
+if (homeSearch) {
+  const query = homeSearch.querySelector('input');
+  const panel = homeSearch.querySelector('.home-suggestions');
+  const list = document.getElementById('site-results');
+  const summary = document.getElementById('site-summary');
+  const status = document.getElementById('site-status');
+  const normalize = value => value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const resultsUrl = (page, raw) => '/' + page + '.html?' + new URLSearchParams({q:raw});
+  let catalogue, selected = -1;
+
+  function matches(raw) {
+    catalogue ??= JSON.parse(document.getElementById('site-index').textContent);
+    const term = normalize(raw);
+    const words = term.split(' ');
+    const match = fields => {
+      const terms = normalize(fields.join(' '));
+      return term && words.every(word => terms.includes(word));
+    };
+    const rank = ([,name,genre]) => normalize(name) === term ? 0 :
+      normalize(name).startsWith(term) ? 1 : normalize(genre).startsWith(term) ? 2 : 3;
+    const games = catalogue.games.filter(([, ...tags]) => match(tags)).sort((a,b) => rank(a)-rank(b));
+    const guides = catalogue.guides.filter(([url, ...tags]) => match([...tags,url.slice('/guides/'.length,-5)]));
+    return {games, guides};
+  }
+
+  function close() {
+    panel.hidden = true;
+    query.setAttribute('aria-expanded','false');
+    query.removeAttribute('aria-activedescendant');
+    status.textContent = '';
+    selected = -1;
+  }
+
+  // On phones the keyboard may cover part of a sticky header's dropdown
+  // without changing the layout viewport or the CSS viewport units.
+  const viewport = window.visualViewport;
+  function fitSuggestions() {
+    if (panel.hidden || !viewport) return;
+    const space = viewport.offsetTop + viewport.height - panel.getBoundingClientRect().top;
+    panel.style.maxHeight = Math.max(72, Math.min(455, space - 12)) + 'px';
+  }
+  viewport?.addEventListener('resize', fitSuggestions);
+  viewport?.addEventListener('scroll', fitSuggestions);
+
+  function option(href, title, kind) {
+    const link = document.createElement('a');
+    link.href = href;
+    link.tabIndex = -1;
+    link.id = 'suggestion-' + list.childElementCount;
+    link.setAttribute('role','option');
+    link.setAttribute('aria-selected','false');
+    const name = document.createElement('span');
+    name.textContent = title;
+    link.append(name);
+    if (kind === 'Play') {
+      const cover = document.querySelector('.spotlight[href="' + href + '"] img');
+      if (cover) {
+        const thumbnail = new Image(48,36);
+        thumbnail.alt = '';
+        thumbnail.src = cover.currentSrc || cover.src;
+        link.prepend(thumbnail);
+      }
+    }
+    if (kind) {
+      const badge = document.createElement('small');
+      badge.textContent = kind;
+      link.append(badge);
+    } else {
+      link.className = 'search-more';
+    }
+    list.append(link);
+  }
+
+  function suggest() {
+    const raw = query.value.trim();
+    close();
+    if (!raw) return;
+    const {games, guides} = matches(raw);
+    const count = (rows, noun) => rows.length + ' ' + noun + (rows.length === 1 ? '' : 's');
+    const found = games.length || guides.length;
+    const message = found ? count(games,'game') + ' · ' + count(guides,'guide') :
+      'No matches. Try a game title, genre or topic.';
+    summary.textContent = status.textContent = message;
+    list.replaceChildren();
+    for (const [url, name] of games.slice(0,4)) option(url, name, 'Play');
+    for (const [url, title] of guides.slice(0,2)) option(url, title, 'Guide');
+    if (games.length > 4 || !found) {
+      option(found ? resultsUrl('games',raw) : '/games.html', found ? 'See all matching games' : 'Browse all games');
+    }
+    option(guides.length ? resultsUrl('guides',raw) + '#find' : '/guides.html', guides.length ? 'Search all guides' : 'Browse all guides');
+    panel.hidden = false;
+    panel.scrollTop = 0;
+    fitSuggestions();
+    query.setAttribute('aria-expanded','true');
+  }
+
+  query.addEventListener('input', suggest);
+  query.addEventListener('focus', suggest);
+  query.addEventListener('click', () => { if (panel.hidden) suggest(); });
+  query.addEventListener('keydown', event => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape' && !panel.hidden) {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    if (panel.hidden) suggest();
+    if (panel.hidden) return;
+    event.preventDefault();
+    const size = list.childElementCount;
+    list.children[selected]?.setAttribute('aria-selected','false');
+    selected = event.key === 'ArrowDown' ? (selected + 1) % size : (selected <= 0 ? size - 1 : selected - 1);
+    const current = list.children[selected];
+    current.setAttribute('aria-selected','true');
+    query.setAttribute('aria-activedescendant', current.id);
+    current.scrollIntoView({block:'nearest',behavior:'instant'});
   });
-  hero.addEventListener('pointerleave', () => {
-    hovered = false;
-    scheduleRotation();
+  homeSearch.addEventListener('submit', event => {
+    const raw = query.value.trim();
+    if (!raw) return;
+    const {games, guides} = matches(raw);
+    const choice = list.children[selected];
+    // Leave broad game queries to the filterable games page. A full game
+    // title, or a selected row, opens the destination directly.
+    const exact = games.find(([,name]) => normalize(name) === normalize(raw));
+    if (choice || exact || (!games.length && guides.length)) {
+      event.preventDefault();
+      location.assign(choice?.href || exact?.[0] || (guides.length === 1 ? guides[0][0] : resultsUrl('guides',raw) + '#find'));
+    }
   });
-  hero.addEventListener('focusin', scheduleRotation);
-  hero.addEventListener('focusout', () => queueMicrotask(scheduleRotation));
-  document.addEventListener('visibilitychange', scheduleRotation);
-  reducedMotion.addEventListener('change', () => {
-    if (reducedMotion.matches) pausedByUser = true;
-    scheduleRotation();
-  });
-  showSlide(current);
-  scheduleRotation();
+  const dismiss = event => { if (!homeSearch.contains(event.target)) close(); };
+  document.addEventListener('pointerdown', dismiss);
+  document.addEventListener('focusin', dismiss);
+  window.addEventListener('pagehide', close);
 }
 
 const search = document.getElementById('find');
@@ -181,21 +261,30 @@ if (copy) {
   });
 }
 
-const gameFilterRow = document.querySelector('.game-filter-pills');
-if (gameFilterRow) {
-  const buttons = [...gameFilterRow.querySelectorAll('[data-game-filter]')];
-  const cards = [...document.querySelectorAll('#game-catalog .game-card')];
-  for (const button of buttons) {
-    button.addEventListener('click', () => {
-      const selected = button.dataset.gameFilter;
-      for (const b of buttons) {
-        const active = b === button;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-pressed', String(active));
-      }
-      for (const card of cards) {
-        card.hidden = selected !== 'all' && card.dataset.category !== selected;
-      }
-    });
-  }
+// Manual playback keeps the guide readable with reduced motion or without video support.
+for (const demo of document.querySelectorAll('.cut-demo')) {
+  const video = demo.querySelector('video');
+  const toggle = demo.querySelector('.demo-toggle');
+  if (!video.canPlayType('video/mp4')) continue;
+  toggle.hidden = false;
+  const reflect = () => {
+    const playing = !video.paused && !video.ended;
+    toggle.classList.toggle('playing', playing);
+    toggle.textContent = playing ? 'Pause' : video.ended ? 'Replay' : video.currentTime ? 'Resume' : 'Watch the cuts';
+  };
+  video.addEventListener('playing', () => { video.hidden = false; reflect(); });
+  video.addEventListener('pause', reflect);
+  video.addEventListener('ended', reflect);
+  demo.addEventListener('click', async () => {
+    if (toggle.hidden) return;
+    if (!video.paused) { video.pause(); return; }
+    try {
+      await video.play();
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      video.hidden = true;
+      toggle.hidden = true;
+    }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) video.pause(); });
 }

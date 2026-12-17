@@ -1,0 +1,133 @@
+#comments [data-conversation] {
+  --comment-accent: var(--detail-accent, #653aad);
+  --comment-faint: color-mix(in srgb, var(--comment-accent) 8%, #fff);
+  --comment-rule: color-mix(in srgb, var(--comment-accent) 16%, #fff);
+  container-type: inline-size;
+  margin-top: 18px;
+  color: #39244d;
+  font: 400 16px/1.55 'DM Sans', system-ui, sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#comments [hidden] { display: none !important; }
+#comments form { display: grid; gap: 6px; margin: 0; }
+#comments label, #comments .comment-byline strong {
+  font: 600 16px/1.35 Outfit, 'DM Sans', sans-serif;
+}
+#comments .comment-message-label { margin-top: 7px; }
+#comments :is(input, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #d9cce0;
+  border-radius: 13px;
+  background: white;
+  box-shadow: inset 0 2px 4px #39164608;
+  padding: 10px 13px;
+  color: inherit;
+  font: inherit;
+  line-height: 1.4;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#comments input { max-width: 310px; }
+#comments textarea { resize: vertical; min-height: 82px; }
+#comments ::placeholder { color: #776981; opacity: 1; }
+#comments [aria-invalid="true"] { border-color: #b12351; }
+#comments .comment-submit {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+#comments #comment-visibility, #comments #comment-count, #comments time {
+  color: #665672;
+  font-size: 13px;
+  line-height: 1.4;
+}
+#comments #comment-visibility { margin: 0; grid-column: 1 / -1; }
+#comments [data-comments-mode="browser"] #comment-visibility {
+  color: var(--comment-accent);
+  font-weight: 700;
+}
+#comments #comment-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#comments button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  border: 0;
+  border-radius: 12px;
+  padding: 5px 10px;
+  color: var(--comment-accent);
+  background: transparent;
+  font: 600 15px/1.25 Outfit, 'DM Sans', sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background .15s ease, filter .15s ease;
+}
+#comments button:disabled { cursor: wait; opacity: .68; }
+#comments button:hover, #comments button:active { transform: none; }
+#comments button[type="button"]:not(:disabled):hover { background: var(--comment-faint); }
+#comments button[type="submit"] {
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 28px;
+  color: white;
+  font-size: 16px;
+  background: var(--comment-accent);
+  box-shadow: 0 3px 7px #31124822, inset 0 2px 0 #ffffff23;
+}
+#comments button[type="submit"]:not(:disabled):hover { filter: brightness(1.12); }
+#comments :is(input, textarea, button):focus-visible {
+  outline: 3px solid var(--comment-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+#comments :is(.comment-status, .comment-summary) {
+  margin: 16px 0 0;
+  font-size: 14px;
+  color: #685574;
+}
+#comments .comment-status { font-weight: 700; color: var(--comment-accent); }
+#comments .comment-error, #comments .comment-actions button:last-child { color: #a51e47; }
+#comments :is(.comment-status, .comment-summary):empty { margin: 0; }
+#comments ol { list-style: none; padding: 0; margin: 0; }
+#comments li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--comment-rule);
+}
+#comments .comment-avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: var(--comment-accent);
+  background: var(--comment-faint);
+  font: 700 18px Outfit, 'DM Sans', sans-serif;
+}
+#comments .comment-byline {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+}
+#comments .comment-body p { white-space: pre-wrap; margin: 4px 0 0; }
+#comments .comment-actions { display: flex; flex-wrap: wrap; margin-left: -10px; }
+@container (min-width: 520px) {
+  #comments .comment-submit { grid-template-columns: 1fr auto auto; column-gap: 16px; }
+  #comments #comment-visibility { grid-column: auto; }
+}
+@container (min-width: 680px) {
+  #comments form { grid-template-columns: auto minmax(0, 1fr); gap: 12px 18px; }
+  #comments form label { margin: 10px 0 0; }
+  #comments .comment-submit { grid-column: 2; margin: 0; }
+}

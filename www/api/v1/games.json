@@ -1,0 +1,202 @@
+[
+  {
+    "slug": "jelly-orchard",
+    "name": "Jelly Orchard",
+    "genre": "Physics puzzle",
+    "levels": 50,
+    "url": "https://www.zupilo.net/jelly-orchard.html",
+    "details": "https://www.zupilo.net/jelly-orchard.html#details",
+    "description": "Swipe through bouncing fruit jelly in 50 free puzzle levels. Slice the exact number of pieces, separate the stars and keep linked pairs together.",
+    "image": "https://www.zupilo.net/assets/plays/jelly.webp"
+  },
+  {
+    "slug": "bamboo-mist-mahjong",
+    "name": "Bamboo Mist Mahjong",
+    "genre": "Mahjong solitaire",
+    "levels": 50,
+    "url": "https://www.zupilo.net/bamboo-mist-mahjong.html",
+    "details": "https://www.zupilo.net/bamboo-mist-mahjong.html#details",
+    "description": "Match uncovered tiles in 50 timed mahjong solitaire layouts. Look for open edges, build combos and clear each layered board for free on mobile or desktop.",
+    "image": "https://www.zupilo.net/assets/plays/mahjong.webp"
+  },
+  {
+    "slug": "corgi-crystal-guard",
+    "name": "Corgi Crystal Guard",
+    "genre": "Tower defense",
+    "levels": 50,
+    "url": "https://www.zupilo.net/corgi-crystal-guard.html",
+    "details": "https://www.zupilo.net/corgi-crystal-guard.html#details",
+    "description": "Defend a crystal with a corgi wizard in 50 free tower defense levels. Build towers, switch lanes and focus your spells on shadows that slip through.",
+    "image": "https://www.zupilo.net/assets/defense.webp"
+  },
+  {
+    "slug": "prism-parade",
+    "name": "Prism Parade",
+    "genre": "Color puzzle",
+    "levels": 50,
+    "url": "https://www.zupilo.net/prism-parade.html",
+    "details": "https://www.zupilo.net/prism-parade.html#details",
+    "description": "Unpack a bright mosaic one color at a time in 50 puzzles. Choose a gem, peel away matching tiles and save a little room for the last few colors.",
+    "image": "https://www.zupilo.net/assets/plays/prism.webp"
+  },
+  {
+    "slug": "velvet-eight",
+    "name": "Velvet Eight",
+    "genre": "8-ball pool",
+    "levels": 50,
+    "url": "https://www.zupilo.net/velvet-eight.html",
+    "details": "https://www.zupilo.net/velvet-eight.html#details",
+    "description": "Play eight-ball on a seven-foot table. Take on a friend on one screen or face 50 bots. Call pockets, bank shots and use spin to set up your next pot.",
+    "image": "https://www.zupilo.net/assets/velvet.webp"
+  },
+  {
+    "slug": "puffin-rush",
+    "name": "Puffin Rush",
+    "genre": "Flight runner",
+    "levels": 50,
+    "url": "https://www.zupilo.net/puffin-rush.html",
+    "details": "https://www.zupilo.net/puffin-rush.html#details",
+    "description": "Guide your puffins through moving hoops on 50 island flights. Pick up new birds, catch a tailwind and bring the flock home to the lighthouse.",
+    "image": "https://www.zupilo.net/assets/puffin.webp"
+  },
+  {
+    "slug": "glowcap-grove",
+    "name": "Glowcap Grove",
+    "genre": "Survival",
+    "levels": 50,
+    "url": "https://www.zupilo.net/glowcap-grove.html",
+    "details": "https://www.zupilo.net/glowcap-grove.html#details",
+    "description": "Guide a mushroom spirit through 50 nights in Glowcap Grove. Follow fireflies around tree stumps, dodge wisps and keep your light burning until dawn.",
+    "image": "https://www.zupilo.net/assets/plays/glowcap.webp"
+  },
+  {
+    "slug": "sunbay-express",
+    "name": "Sunbay Express",
+    "genre": "Idle management",
+    "levels": 50,
+    "url": "https://www.zupilo.net/sunbay-express.html",
+    "details": "https://www.zupilo.net/sunbay-express.html#details",
+    "description": "Run a seaside toll plaza through 50 shifts. Swipe across gates to collect fares, build new lanes and watch drivers switch to shorter queues.",
+    "image": "https://www.zupilo.net/assets/plays/sunbay.webp"
+  },
+  {
+    "slug": "wildheart-valley",
+    "name": "Wildheart Valley",
+    "genre": "Merge strategy",
+    "levels": 50,
+    "url": "https://www.zupilo.net/wildheart-valley.html",
+    "details": "https://www.zupilo.net/wildheart-valley.html#details",
+    "description": "Recruit bears, foxes and healing deer across 50 woodland battles. Drag cards into formation, merge matching animals and focus your team on a rival.",
+    "image": "https://www.zupilo.net/assets/plays/wild.webp"
+  },
+  {
+    "slug": "vault-vortex",
+    "name": "Vault Vortex",
+    "genre": "Treasure arcade",
+    "levels": 50,
+    "url": "https://www.zupilo.net/vault-vortex.html",
+    "details": "https://www.zupilo.net/vault-vortex.html#details",
+    "description": "Draw a path through 50 treasure vaults. Sweep coins and jewels into your magnetic cleaner, sort them by color and spend your earnings on upgrades.",
+    "image": "https://www.zupilo.net/assets/plays/hoard.webp"
+  },
+  {
+    "slug": "spin-harbor",
+    "name": "Spin Harbor",
+    "genre": "Table tennis",
+    "levels": 50,
+    "url": "https://www.zupilo.net/spin-harbor.html",
+    "details": "https://www.zupilo.net/spin-harbor.html#details",
+    "description": "Play table tennis to 11 and win by two. Brush the ball sideways to curve a return, drive with topspin or pull back for a short serve.",
+    "image": "https://www.zupilo.net/assets/plays/ping.webp"
+  },
+  {
+    "slug": "riviera-padel",
+    "name": "Riviera Tennis",
+    "genre": "Tennis & padel",
+    "levels": 50,
+    "url": "https://www.zupilo.net/riviera-padel.html",
+    "details": "https://www.zupilo.net/riviera-padel.html#details",
+    "description": "Play a tennis tie-break on clay or switch to padel on a glass court. Aim your serve across the net, then alternate deep drives and lobs.",
+    "image": "https://www.zupilo.net/assets/padel.webp"
+  },
+  {
+    "slug": "sugar-shatter",
+    "name": "Sugar Shatter",
+    "genre": "Candy clicker",
+    "levels": 50,
+    "url": "https://www.zupilo.net/sugar-shatter.html",
+    "details": "https://www.zupilo.net/sugar-shatter.html#details",
+    "description": "Crack glossy candy figures across 50 orders. Tap or hold to charge a slice, swipe through a sculpture and upgrade your candy workshop with each payout.",
+    "image": "https://www.zupilo.net/assets/plays/slice.webp"
+  },
+  {
+    "slug": "nitro-skyline",
+    "name": "Nitro Skyline",
+    "genre": "Stunt racing",
+    "levels": 50,
+    "url": "https://www.zupilo.net/nitro-skyline.html",
+    "details": "https://www.zupilo.net/nitro-skyline.html#details",
+    "description": "Race above the bay on 50 sunset tracks. Draft behind your rival, launch off ramps and land a barrel roll to charge your nitro.",
+    "image": "https://www.zupilo.net/assets/plays/stunt.webp"
+  },
+  {
+    "slug": "tempest-tails",
+    "name": "Tempest Tails",
+    "genre": "Sailing adventure",
+    "levels": 50,
+    "url": "https://www.zupilo.net/tempest-tails.html",
+    "details": "https://www.zupilo.net/tempest-tails.html#details",
+    "description": "Plot a course around reefs on 50 voyages. Gather stars from ghost ships and follow the lighthouse beacon back to port.",
+    "image": "https://www.zupilo.net/assets/plays/tide.webp"
+  },
+  {
+    "slug": "petal-press",
+    "name": "Petal Press",
+    "genre": "Print puzzle",
+    "levels": 50,
+    "url": "https://www.zupilo.net/petal-press.html",
+    "details": "https://www.zupilo.net/petal-press.html#details",
+    "description": "Match a postcard by stamping one color at a time. Choose which ink goes on top, peel away masks and complete 50 prints across 20 designs.",
+    "image": "https://www.zupilo.net/assets/plays/stamp.webp"
+  },
+  {
+    "slug": "finfolk-bay",
+    "name": "Finfolk Bay",
+    "genre": "Fishing arcade",
+    "levels": 50,
+    "url": "https://www.zupilo.net/finfolk-bay.html",
+    "details": "https://www.zupilo.net/finfolk-bay.html#details",
+    "description": "Chase golden fish through the reefs on 50 fishing trips. Track the value of each catch, reel it aboard and upgrade your boat gear.",
+    "image": "https://www.zupilo.net/assets/plays/fishing.webp"
+  },
+  {
+    "slug": "feather-flight",
+    "name": "Feather Flight",
+    "genre": "Badminton",
+    "levels": 50,
+    "url": "https://www.zupilo.net/feather-flight.html",
+    "details": "https://www.zupilo.net/feather-flight.html#details",
+    "description": "Play badminton to 7 or 21 points. Serve diagonally, draw your opponent forward with a drop shot and time a jump smash into the open court.",
+    "image": "https://www.zupilo.net/assets/plays/shuttle.webp"
+  },
+  {
+    "slug": "nova-encore",
+    "name": "Nova Encore",
+    "genre": "Style and rhythm",
+    "levels": 50,
+    "url": "https://www.zupilo.net/nova-encore.html",
+    "details": "https://www.zupilo.net/nova-encore.html#details",
+    "description": "Choose an outfit, hair color and accessories for each fan request. Take your look on stage and tap three rhythm lanes on a 50-stop pop tour.",
+    "image": "https://www.zupilo.net/assets/plays/idol.webp"
+  },
+  {
+    "slug": "mesa-moto",
+    "name": "Mesa Moto",
+    "genre": "Motor trials",
+    "levels": 50,
+    "url": "https://www.zupilo.net/mesa-moto.html",
+    "details": "https://www.zupilo.net/mesa-moto.html#details",
+    "description": "Ride a dirt bike across 50 red-rock trials. Load the suspension for a bigger jump, land flips for nitro and race the clock.",
+    "image": "https://www.zupilo.net/assets/plays/moto.webp"
+  }
+]

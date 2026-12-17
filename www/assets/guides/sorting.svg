@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 720" width="1200" height="720" role="img" aria-labelledby="title desc">
+  <title id="title">The spare bottle</title>
+  <desc id="desc">Five two-slot glass bottles. Move the top red marble from A to empty E to uncover blue. Leave the yellow pair in D together.</desc>
+  <defs>
+    <linearGradient id="wall" x1=".12" y1="0" x2=".86" y2="1">
+      <stop stop-color="#baf5eb"/><stop offset=".48" stop-color="#75dedc"/><stop offset="1" stop-color="#32b9d1"/>
+    </linearGradient>
+    <linearGradient id="desk" x2="0" y2="1">
+      <stop stop-color="#e6fff0"/><stop offset=".12" stop-color="#bbf7dc"/><stop offset="1" stop-color="#67e1c2"/>
+    </linearGradient>
+    <linearGradient id="glass">
+      <stop stop-color="#0e849d" stop-opacity=".55"/><stop offset=".08" stop-color="#d4ffff"/><stop offset=".19" stop-color="#fff" stop-opacity=".36"/><stop offset=".67" stop-color="#bcfff6" stop-opacity=".16"/><stop offset=".92" stop-color="#3cb3cf" stop-opacity=".62"/><stop offset="1" stop-color="#d8ffff"/>
+    </linearGradient>
+    <radialGradient id="red" cx=".34" cy=".26" r=".8">
+      <stop stop-color="#ffb582"/><stop offset=".45" stop-color="#ff443d"/><stop offset=".86" stop-color="#c81035"/><stop offset="1" stop-color="#ff5965"/>
+    </radialGradient>
+    <radialGradient id="blue" cx=".33" cy=".26" r=".8">
+      <stop stop-color="#88ebff"/><stop offset=".4" stop-color="#1c9bff"/><stop offset=".86" stop-color="#0942a5"/><stop offset="1" stop-color="#56a9ff"/>
+    </radialGradient>
+    <radialGradient id="lime" cx=".35" cy=".26" r=".8">
+      <stop stop-color="#efff7e"/><stop offset=".44" stop-color="#91e926"/><stop offset=".84" stop-color="#2a9817"/><stop offset="1" stop-color="#abfa56"/>
+    </radialGradient>
+    <radialGradient id="yellow" cx=".35" cy=".26" r=".8">
+      <stop stop-color="#fffbd1"/><stop offset=".4" stop-color="#ffe933"/><stop offset=".86" stop-color="#ee8a09"/><stop offset="1" stop-color="#ffda31"/>
+    </radialGradient>
+    <g id="jar">
+      <ellipse cy="537" cx="17" rx="104" ry="21" fill="#158b9b" opacity=".23"/>
+      <path d="M-77 241V497Q-77 540-33 540H33Q77 540 77 497V241" fill="url(#glass)" stroke="#177996" stroke-width="6"/>
+      <ellipse cy="515" rx="67" ry="16" fill="#127da7" opacity=".4"/>
+      <ellipse cy="247" rx="86" ry="20" fill="#50bbd0" stroke="#107690" stroke-width="5"/>
+      <ellipse cy="236" rx="87" ry="20" fill="#f7ffff" stroke="#147792" stroke-width="5"/>
+      <ellipse cy="236" rx="73" ry="13" fill="#208da5"/>
+      <path d="M-66 240Q0 251 66 240Q0 223-66 240" fill="#65c4d7"/>
+    </g>
+    <g id="shine">
+      <ellipse cx="-22" cy="-30" rx="19" ry="10" transform="rotate(-31 -22 -30)" fill="white" opacity=".92"/>
+      <circle cx="-42" cy="-8" r="5" fill="white"/>
+      <path d="M-33 41Q-9 62 20 49" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" opacity=".45"/>
+    </g>
+    <g id="ball">
+      <circle r="62"/><use xlink:href="#shine"/>
+    </g>
+    <g id="front" stroke="white" fill="none" stroke-linecap="round">
+      <path d="M-61 282V414M-61 441V460" stroke-width="9" opacity=".8"/>
+      <path d="M65 329V476Q65 523 24 526" stroke-width="5" opacity=".65"/>
+    </g>
+  </defs>
+  <path fill="url(#wall)" d="M0 0H1200V720H0z"/>
+  <path fill="#eaffff" opacity=".19" d="M0 0H242L0 476ZM300 0H418L158 510H40ZM970 0H1200L945 510H715Z"/>
+  <path fill="url(#desk)" d="M0 478H1200V720H0z"/>
+  <path d="M170 190C244 83 889 72 1012 166" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round"/>
+  <path d="M170 190C244 83 889 72 1012 166" fill="none" stroke="#db2737" stroke-width="15" stroke-linecap="round" stroke-dasharray="23 26"/>
+  <path d="M969 186L1040 206L1028 132Z" stroke="white" stroke-linejoin="round" stroke-width="8" fill="#ee3835"/>
+  <g transform="translate(160)">
+    <use xlink:href="#jar"/><use xlink:href="#ball" y="455" fill="url(#blue)"/><use xlink:href="#ball" y="330" fill="url(#red)"/><use xlink:href="#front"/>
+  </g>
+  <g transform="translate(380)">
+    <use xlink:href="#jar"/><use xlink:href="#ball" y="455" fill="url(#lime)"/><use xlink:href="#ball" y="330" fill="url(#blue)"/><use xlink:href="#front"/>
+  </g>
+  <g transform="translate(600)">
+    <use xlink:href="#jar"/><use xlink:href="#ball" y="455" fill="url(#red)"/><use xlink:href="#ball" y="330" fill="url(#lime)"/><use xlink:href="#front"/>
+  </g>
+  <g transform="translate(820)">
+    <use xlink:href="#jar"/><use xlink:href="#ball" y="455" fill="url(#yellow)"/><use xlink:href="#ball" y="330" fill="url(#yellow)"/><use xlink:href="#front"/>
+  </g>
+  <g transform="translate(1040)">
+    <use xlink:href="#jar"/><circle cy="455" r="58" fill="#fff" fill-opacity=".24" stroke="#db3339" stroke-width="6" stroke-dasharray="13 9"/><use xlink:href="#front"/>
+  </g>
+  <g text-anchor="middle" fill="#0f5e70" font-family="Arial,sans-serif" font-weight="bold" font-size="49">
+    <text x="160" y="606">A</text><text x="380" y="606">B</text><text x="600" y="606">C</text><text x="820" y="606">D</text><text x="1040" y="606">E</text>
+  </g>
+</svg>

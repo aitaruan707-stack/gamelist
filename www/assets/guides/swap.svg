@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720">
+  <title>Swapping the third tile up completes a blue row</title>
+  <defs>
+    <pattern id="tiles" width="344" height="348" patternUnits="userSpaceOnUse" x="-2" y="11">
+      <rect width="344" height="348" fill="#164370"/><path fill="#163761" d="M0 0h172v174H0zM172 174h172v174H172z"/>
+    </pattern>
+    <g id="g" stroke-linejoin="round">
+      <rect x="-53" y="-48" width="106" height="106" rx="27" fill="#117e51" stroke="#082d47" stroke-width="9"/>
+      <rect x="-53" y="-58" width="106" height="105" rx="27" fill="#5fc93b" stroke="#b8f742" stroke-width="6"/>
+      <path d="M-35 31L35-39Q8-31-38-35Z" fill="#94ec42"/><path d="M-34-23Q-35-38-18-38H4" stroke-linecap="round" fill="none" stroke="#effcb3" stroke-width="9"/>
+    </g>
+    <g id="b" stroke-linejoin="round">
+      <path d="M-67-3L-39-43H39L67-3V8L0 72-67 8Z" fill="#196ade" stroke="#072852" stroke-width="10"/>
+      <path d="M-68-12L-40-50H40L68-12 0 57Z" fill="#14c6fc" stroke="#89faff" stroke-width="6"/>
+      <path d="M-64-11H64L0 53Z" fill="#1f94ff"/><path d="M-28-11H28L0 53Z" fill="#58e3ff"/>
+      <path d="M-39-47L-28-11 0-47 28-11 39-47Z" fill="#a6f4ff"/>
+      <path fill="white" d="M-64-11L-39-47-28-11Z"/>
+    </g>
+    <path id="heart" d="M0-28C-24-64-65-50-65-13Q-66 19 0 63Q66 19 65-13C65-50 24-64 0-28Z"/>
+    <g id="h">
+      <use href="#heart" y="5" fill="#b52156" stroke="#082549" stroke-width="9"/>
+      <use href="#heart" y="-6" fill="#fb3e65" stroke="#ff8991" stroke-width="6"/>
+      <path d="M-47-14Q-46-33-30-33" stroke-linecap="round" stroke="white" fill="none" stroke-width="10"/>
+    </g>
+    <g id="y">
+      <circle cy="6" r="57" fill="#d77721" stroke="#0e2e4e" stroke-width="8"/>
+      <circle cy="-4" r="55" fill="#ffbf23" stroke="#ffe667" stroke-width="6"/>
+      <path d="M0-47 13-19 41-16 21 4 26 31 0 18-26 31-21 4-41-16-13-19Z" fill="#fff7ac"/>
+    </g>
+    <g id="c">
+      <rect x="-73" y="-70" width="146" height="146" rx="12" fill="#a05427" stroke="#1d2442" stroke-width="8"/>
+      <path d="M-57-19H57M-57 18H57" stroke="#6c3419" stroke-width="7"/>
+      <path d="M-56-56L56 56M-56 56L56-56" stroke="#773619" stroke-width="35"/>
+      <path d="M-56-60L56 52M-56 52L56-60" stroke="#e59547" stroke-width="24"/>
+      <rect x="-60" y="-61" width="120" height="120" rx="4" fill="none" stroke="#fac477" stroke-width="18"/>
+      <path d="M-60-60h1m118 0h1M-60 59h1m118 0h1" stroke-linecap="round" stroke="#6b301f" stroke-width="11"/>
+    </g>
+  </defs>
+  <rect width="1200" height="720" fill="url(#tiles)"/>
+    <use href="#g" x="84" y="98"/>
+    <use href="#b" x="256" y="98"/>
+    <use href="#y" x="428" y="98"/>
+    <use href="#h" x="600" y="98"/>
+    <use href="#b" x="772" y="98"/>
+    <use href="#g" x="944" y="98"/>
+    <use href="#b" x="1116" y="98"/>
+    <use href="#h" x="84" y="272"/>
+    <use href="#g" x="256" y="272"/>
+    <use href="#b" x="428" y="272"/>
+    <use href="#y" x="600" y="272"/>
+    <use href="#c" x="772" y="272"/>
+    <use href="#b" x="944" y="272"/>
+    <use href="#g" x="1116" y="272"/>
+    <use href="#y" x="84" y="446"/>
+    <use href="#b" x="256" y="446"/>
+    <use href="#h" x="428" y="446"/>
+    <use href="#b" x="600" y="446"/>
+    <use href="#y" x="772" y="446"/>
+    <use href="#g" x="944" y="446"/>
+    <use href="#h" x="1116" y="446"/>
+    <use href="#c" x="84" y="620"/>
+    <use href="#h" x="256" y="620"/>
+    <use href="#b" x="428" y="620"/>
+    <use href="#g" x="600" y="620"/>
+    <use href="#b" x="772" y="620"/>
+    <use href="#h" x="944" y="620"/>
+    <use href="#y" x="1116" y="620"/>
+  <rect x="184" y="372" width="488" height="149" rx="35" stroke="#fdfdf0" fill="none" stroke-width="7" stroke-dasharray="16 10"/>
+  <path d="M385 507l43-46 43 46h-25v64h25l-43 46-43-46h25v-64Z" fill="white" stroke="#0d2345" stroke-width="8" stroke-linejoin="round"/>
+</svg>

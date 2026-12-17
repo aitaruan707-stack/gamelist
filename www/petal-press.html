@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" data-game="stamp">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#056961">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <title>Petal Press – Layered Stamp Puzzle | Zupilo</title>
+  <meta name="description" content="Match a postcard by stamping one color at a time. Choose which ink goes on top, peel away masks and complete 50 prints across 20 designs.">
+  <link rel="canonical" href="https://www.zupilo.net/petal-press.html">
+  <link rel="alternate" hreflang="en" href="https://www.zupilo.net/petal-press.html">
+  <link rel="alternate" hreflang="x-default" href="https://www.zupilo.net/petal-press.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Zupilo">
+  <meta property="og:title" content="Petal Press – Layered Stamp Puzzle | Zupilo">
+  <meta property="og:description" content="Match a postcard by stamping one color at a time. Choose which ink goes on top, peel away masks and complete 50 prints across 20 designs.">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://www.zupilo.net/assets/plays/stamp.webp">
+  <meta property="og:image:type" content="image/webp">
+  <meta property="og:image:width" content="960">
+  <meta property="og:image:height" content="540">
+  <meta property="og:image:alt" content="A wooden stamp and a fox print beside the sample postcard.">
+  <meta property="og:url" content="https://www.zupilo.net/petal-press.html">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Petal Press – Layered Stamp Puzzle | Zupilo">
+  <meta name="twitter:description" content="Match a postcard by stamping one color at a time. Choose which ink goes on top, peel away masks and complete 50 prints across 20 designs.">
+  <meta name="twitter:image" content="https://www.zupilo.net/assets/plays/stamp.webp">
+  <meta name="twitter:image:alt" content="A wooden stamp and a fox print beside the sample postcard.">
+  <link rel="icon" href="assets/star.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="assets/css/details.css">
+  <link rel="stylesheet" href="assets/css/comments.css">
+  <link rel="prefetch" href="assets/stamp.webp" as="image">
+  <link rel="modulepreload" href="games/stamp.mjs">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://www.zupilo.net/petal-press.html#game","name":"Petal Press","description":"Match a postcard by stamping one color at a time. Choose which ink goes on top, peel away masks and complete 50 prints across 20 designs.","url":"https://www.zupilo.net/petal-press.html","image":"https://www.zupilo.net/assets/plays/stamp.webp","mainEntityOfPage":{"@id":"https://www.zupilo.net/petal-press.html#page"},"inLanguage":"en","genre":"Print puzzle","gamePlatform":"Web browser","applicationCategory":"GameApplication","softwareRequirements":"A web browser with JavaScript and HTML Canvas support.","isAccessibleForFree":true,"playMode":"https://schema.org/SinglePlayer","numberOfPlayers":{"@type":"QuantitativeValue","value":1},"publisher":{"@type":"Organization","name":"Zupilo","@id":"https://www.zupilo.net/#organization","url":"https://www.zupilo.net/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","url":"https://www.zupilo.net/petal-press.html"},"screenshot":"https://www.zupilo.net/assets/plays/stamp.webp"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","@id":"https://www.zupilo.net/petal-press.html#page","url":"https://www.zupilo.net/petal-press.html","name":"Petal Press","inLanguage":"en","description":"Match a postcard by stamping one color at a time. Choose which ink goes on top, peel away masks and complete 50 prints across 20 designs.","mainEntity":{"@id":"https://www.zupilo.net/petal-press.html#game"},"hasPart":{"@type":"FAQPage","@id":"https://www.zupilo.net/petal-press.html#how-to-play","url":"https://www.zupilo.net/petal-press.html#how-to-play","name":"How to play Petal Press","inLanguage":"en","about":{"@id":"https://www.zupilo.net/petal-press.html#game"},"isPartOf":{"@id":"https://www.zupilo.net/petal-press.html#page"},"mainEntity":[{"@type":"Question","name":"How do I preview the ink before stamping?","acceptedAnswer":{"@type":"Answer","text":"Tap a stamp to print, or hold and drag it onto the paper to preview the ink. Release on the paper to print or away from it to cancel."}},{"@type":"Question","name":"How do I mask the paper and peel off tape?","acceptedAnswer":{"@type":"Answer","text":"Press the tools in the right order. Use number keys or tap the tools. Tape protects the paper. Swipe the strip or tap Peel to remove it. Reset a print for free."}},{"@type":"Question","name":"How do I earn three stars in Petal Press?","acceptedAnswer":{"@type":"Answer","text":"Match the sample without a wrong proof or boosters. Try again freely to improve a print."}}]},"isPartOf":{"@id":"https://www.zupilo.net/#website"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.zupilo.net/"},{"@type":"ListItem","position":2,"name":"Games","item":"https://www.zupilo.net/games.html"},{"@type":"ListItem","position":3,"name":"Petal Press","item":"https://www.zupilo.net/petal-press.html"}]},"primaryImageOfPage":{"@type":"ImageObject","url":"https://www.zupilo.net/assets/plays/stamp.webp","width":960,"height":540,"description":"A wooden stamp and a fox print beside the sample postcard."}}</script>
+  <script type="module" src="app.mjs"></script>
+</head>
+<body class="stamp" data-catalog="games.html">
+  <main id="app" tabindex="-1"><div class="loading" role="status"><h1>Petal Press</h1></div></main>
+  <div id="curtain" hidden><section id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"></section></div>
+  <div id="toast" role="status"></div>
+  <div id="effects" role="status" aria-live="polite"></div>
+  <section id="details" tabindex="-1" aria-labelledby="detail-title" data-game-slug="petal-press">
+    <nav aria-label="Game details" class="detail-nav">
+      <div class="detail-width">
+        <a href="./" class="detail-home" aria-label="Zupilo home">
+          <picture>
+            <source media="(max-width:540px)" srcset="assets/brand/zupilo-mark.svg" width="34" height="34">
+            <img src="assets/brand/zupilo-logo-light.svg" width="124" height="37" loading="lazy" alt="">
+          </picture>
+        </a>
+        <a href="#how-to-play"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>How to play</a>
+        <a href="#strategy"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4M12 17v-6m-2-2 2 2 2-2"/></svg>Strategy tip</a>
+        <a href="#comments"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M7 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-6l-6 4ZM7 8h10M7 13h6"/></svg>Comments</a>
+        <a class="back-to-game" href="#app"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path fill="currentColor" stroke="none" d="M5 4q0-3 3-1.3l13 8q2 1.3 0 2.6l-13 8Q5 23 5 20Z"/></svg> Play<span> Petal Press</span></a>
+      </div>
+    </nav>
+    <div class="detail-width">
+      <header class="detail-intro">
+        <div class="detail-copy">
+          <nav class="detail-path" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><a href="games.html">Games</a><span aria-hidden="true">/</span><span aria-current="page">Petal Press</span></nav>
+          <h2 id="detail-title">Petal Press</h2>
+          <p>Match a postcard by stamping one color at a time. Choose which ink goes on top, peel away masks and complete 50 prints across 20 designs.</p>
+          <ul class="detail-facts">
+            <li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M8 5h8q4 0 5 6l1 6q0 5-5 1l-2-2H9l-2 2q-5 4-5-1l1-6q1-6 5-6ZM6 11h4m-2-2v4m7-1h.1m2-2h.1"/></svg>Print puzzle</li>
+            <li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 22V3c5-4 9 4 15 0v11c-6 4-10-4-15 0"/></svg>50 levels</li>
+            <li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0Z"/></svg>Single player</li>
+          </ul>
+        </div>
+        <a class="detail-scene back-to-game" href="#app" aria-label="Play Petal Press">
+          <img src="assets/plays/stamp.webp" width="960" height="540" alt="A wooden stamp and a fox print beside the sample postcard." loading="lazy" decoding="async">
+        </a>
+      </header>
+      <div class="detail-grid">
+        <section id="how-to-play" aria-labelledby="how-title">
+          <h2 id="how-title">How to play</h2>
+          <article id="guide" aria-label="How to play Petal Press">
+            <h3>How do I preview the ink before stamping?</h3><p>Tap a stamp to print, or hold and drag it onto the paper to preview the ink. Release on the paper to print or away from it to cancel.</p>
+            <h3>How do I mask the paper and peel off tape?</h3><p>Press the tools in the right order. Use number keys or tap the tools. Tape protects the paper. Swipe the strip or tap Peel to remove it. Reset a print for free.</p>
+            <h3>How do I earn three stars in Petal Press?</h3><p>Match the sample without a wrong proof or boosters. Try again freely to improve a print.</p>
+            <p>Play for free. This browser saves your progress and boosters. Watching videos for rewards is optional.</p>
+          </article>
+        </section>
+        <div class="detail-column">
+          <aside id="strategy" class="detail-tip" aria-labelledby="strategy-title">
+            <strong><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4M12 17v-6m-2-2 2 2 2-2"/></svg>Strategy tip</strong>
+            <h2 id="strategy-title">Work backward from the top color</h2>
+            <p>Slide across the sample to compare it with your print. The top color was printed last. If a print misses the mark, check the circled area before trying again.</p>
+            <a class="detail-read" href="guides/plan-a-puzzle-route.html">Planning your next few moves <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          </aside>
+          <section id="more-games" class="detail-more" aria-labelledby="more-title">
+    <h2 id="more-title">Play next</h2>
+    <a class="detail-other" href="prism-parade.html">
+      <img src="assets/plays/prism.webp" width="128" height="80" loading="lazy" decoding="async" alt="">
+      <span><strong>Prism Parade</strong><small>Color puzzle</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path fill="currentColor" stroke="none" d="M5 4q0-3 3-1.3l13 8q2 1.3 0 2.6l-13 8Q5 23 5 20Z"/></svg>
+    </a><a class="detail-other" href="jelly-orchard.html">
+      <img src="assets/plays/jelly.webp" width="128" height="80" loading="lazy" decoding="async" alt="">
+      <span><strong>Jelly Orchard</strong><small>Physics puzzle</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path fill="currentColor" stroke="none" d="M5 4q0-3 3-1.3l13 8q2 1.3 0 2.6l-13 8Q5 23 5 20Z"/></svg>
+    </a><a class="detail-other" href="nova-encore.html">
+      <img src="assets/plays/idol.webp" width="128" height="80" loading="lazy" decoding="async" alt="">
+      <span><strong>Nova Encore</strong><small>Style and rhythm</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path fill="currentColor" stroke="none" d="M5 4q0-3 3-1.3l13 8q2 1.3 0 2.6l-13 8Q5 23 5 20Z"/></svg>
+    </a>
+    <a class="detail-read" href="games.html">All games <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+  </section>
+        </div>
+        <section id="comments" aria-labelledby="comments-title">
+          <h2 id="comments-title"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M7 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-6l-6 4ZM7 8h10M7 13h6"/></svg> Player comments</h2>
+          <div data-conversation></div>
+          <noscript>Enable JavaScript to read and post comments.</noscript>
+        </section>
+      </div>
+      <footer class="detail-end"><a href="./" aria-label="Zupilo home">Zupilo</a><a href="games.html">Games</a><a href="guides.html">Guides</a><a href="privacy-policy.html">Privacy</a><a href="contact.html">Contact</a></footer>
+    </div>
+  </section>
+  <noscript><p>Enable JavaScript to play.</p></noscript>
+</body>
+</html>

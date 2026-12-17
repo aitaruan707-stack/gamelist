@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720">
+ <title>A magnifying glass picks out a location request on a game page</title>
+ <defs>
+   <pattern id="print" width="15" height="15" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+     <circle cx="7" cy="7" r="3.6" fill="#173936"/>
+   </pattern>
+   <pattern id="ruling" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+     <path stroke="#003029" stroke-width="3" d="M2 0v10"/>
+   </pattern>
+   <clipPath id="lens"><circle r="145"/></clipPath>
+ </defs>
+ <rect width="1200" height="720" fill="#70d7b9"/>
+ <path d="M-160 240Q530 80 1310 580V900H-150Z" fill="#b7eecc"/>
+ <ellipse cx="1190" cy="119" rx="377" ry="344" fill="url(#print)" opacity=".31"/>
+ <circle cy="764" r="338" fill="url(#ruling)" opacity=".35"/>
+ <g transform="translate(156 150) rotate(-8 387 216)" stroke="#103832" stroke-width="12">
+   <rect x="26" y="22" width="735" height="420" rx="24" fill="#103832"/>
+   <rect width="735" height="420" rx="24" fill="#fff7dc"/>
+   <path fill="#ffca4f" d="M0 68V24Q0 0 24 0H711Q735 0 735 24V68Z"/>
+   <g fill="#103832" stroke="none">
+     <circle cx="40" cy="33" r="10"/><circle cx="75" cy="33" r="10"/><circle cx="110" cy="33" r="10"/>
+     <rect x="190" y="21" width="475" height="24" rx="12" fill="#fff7dc"/>
+     <rect x="41" y="107" width="300" height="215" rx="16"/>
+     <path d="M164 143L266 212 164 281Z" fill="#fff7dc"/>
+     <rect x="42" y="351" width="260" height="19" rx="9"/>
+     <rect x="41" y="383" width="148" height="11" rx="5"/>
+   </g>
+ </g>
+ <g transform="translate(760 305) rotate(-5)" stroke="#103832" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M106 114l206 219" stroke-width="94"/><path d="M152 163l152 162" stroke="#ff692f" stroke-width="55"/>
+   <path d="M165 157l150 161" stroke="#ffb270" stroke-width="11"/>
+   <circle cx="10" cy="13" r="183" fill="#103832" stroke="none"/>
+   <circle r="181" fill="#ffca4f" stroke-width="13"/>
+   <circle r="148" fill="#fefbe5" stroke-width="12"/>
+   <g clip-path="url(#lens)" stroke="none">
+     <path fill="#ddf3d7" d="M-160 11L-28-123 146-52 37 191-175 147Z"/>
+     <path d="M-146 69L122-65M-105-104L93 118M-27 171L153 58" stroke="#a2d9b1" stroke-width="14"/>
+     <ellipse cy="97" rx="63" ry="11" fill="#103832"/>
+   </g>
+   <path d="M0 89C-28 54-80-3-80-35A80 80 0 1 1 80-35C80-3 28 54 0 89Z" fill="#ff542b" stroke-width="10"/>
+   <circle cy="-36" r="31" fill="#fff7dc" stroke-width="10"/>
+   <path d="M-116-11Q-107-69-74-90M-112 25l4 10" stroke="white" stroke-width="11" fill="none"/>
+ </g>
+ <path d="M1019 274l95-38M1028 329l74 6M990 213l49-56" stroke="#103832" stroke-width="14" stroke-linecap="round"/>
+</svg>

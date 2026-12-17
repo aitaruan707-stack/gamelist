@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title">
+  <title id="title">The same ball flight with evenly spaced frames and with missing frames</title>
+  <defs>
+    <radialGradient id="screen">
+      <stop stop-color="#103d48"/>
+      <stop offset="1" stop-color="#041725"/>
+    </radialGradient>
+    <pattern id="grid" width="160" height="160" x="120" y="40" patternUnits="userSpaceOnUse">
+      <path d="M0 40H160M0 80H160M0 120H160M40 0V160M80 0V160M120 0V160" stroke="#569aa7" stroke-opacity=".17"/>
+      <path d="M160 0H0V160" stroke="#5ec0bc" stroke-opacity=".3" stroke-width="4" fill="none"/>
+      <path d="M72 80H88M80 72V88" stroke="#9fface" stroke-width="2" stroke-opacity=".34"/>
+    </pattern>
+    <pattern id="lines" width="4" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 0H4" stroke="#8fffff" stroke-width="1.4" opacity=".17"/>
+    </pattern>
+    <radialGradient id="aura">
+      <stop stop-color="#ffffff" stop-opacity=".79"/>
+      <stop offset=".4" stop-color="#aefbff" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#35e1ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="surface" cx=".26" cy=".21" r=".81">
+      <stop stop-color="#fff" stop-opacity=".94"/>
+      <stop offset=".42" stop-color="#fff" stop-opacity=".19"/>
+      <stop offset=".65" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#041920" stop-opacity=".74"/>
+    </radialGradient>
+    <g id="ball">
+      <circle r="119" fill="url(#aura)" opacity=".64"/>
+      <circle r="56" fill="currentColor"/>
+      <circle r="56" fill="url(#surface)" stroke="currentColor" stroke-width="4"/>
+      <path d="M-37-43C-8-33-8 33-37 43M37-43C8-33 8 33 37 43" stroke="#0c2b37" stroke-width="9" fill="none"/>
+      <path d="M-37-43C-8-33-8 33-37 43M37-43C8-33 8 33 37 43" stroke="#eeffff" stroke-width="4" fill="none"/>
+      <circle r="55" stroke="#fff" stroke-opacity=".65" stroke-width="2" fill="none"/>
+    </g>
+    <g id="arc" fill="none" stroke="currentColor">
+      <path d="M46 353Q600-78 1154 353" stroke-width="25" opacity=".09"/>
+      <path d="M46 353Q600-78 1154 353" stroke-width="6"/>
+      <path d="M36 348H1164" stroke-width="2" opacity=".62"/>
+      <path d="M120 339v18m160-18v18m160-18v18m160-18v18m160-18v18m160-18v18m160-18v18" stroke-width="5"/>
+    </g>
+    <g id="skip" fill="none" stroke="currentColor">
+      <circle r="54" stroke-width="4" stroke-dasharray="9 8"/>
+      <path d="M-16-16 16 16M-16 16 16-16" stroke-width="7" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <rect width="1200" height="720" fill="url(#screen)"/>
+  <rect width="1200" height="720" fill="url(#grid)"/>
+  <g color="#54fcd3">
+    <use xlink:href="#arc"/>
+    <use xlink:href="#ball" transform="translate(120 300) rotate(-80)" opacity=".4"/>
+    <use xlink:href="#ball" transform="translate(280 210) rotate(-38)" opacity=".51"/>
+    <use xlink:href="#ball" transform="translate(440 155) rotate(4)" opacity=".62"/>
+    <use xlink:href="#ball" transform="translate(600 138) rotate(46)" opacity=".74"/>
+    <use xlink:href="#ball" transform="translate(760 155) rotate(88)" opacity=".85"/>
+    <use xlink:href="#ball" transform="translate(920 210) rotate(130)" opacity=".94"/>
+    <use xlink:href="#ball" transform="translate(1080 300) rotate(172)"/>
+  </g>
+  <g color="#ff8351" transform="translate(0 292)">
+    <use xlink:href="#arc" stroke-dasharray="12 13" opacity=".8"/>
+    <use xlink:href="#ball" transform="translate(120 300) rotate(-80)" opacity=".51"/>
+    <use xlink:href="#ball" transform="translate(280 210) rotate(-38)" opacity=".7"/>
+    <use xlink:href="#skip" x="440" y="155"/>
+    <use xlink:href="#skip" x="600" y="138"/>
+    <use xlink:href="#ball" transform="translate(760 155) rotate(88)" opacity=".94"/>
+    <use xlink:href="#skip" x="920" y="210"/>
+    <use xlink:href="#ball" transform="translate(1080 300) rotate(172)"/>
+  </g>
+  <rect width="1200" height="720" fill="url(#lines)"/>
+</svg>

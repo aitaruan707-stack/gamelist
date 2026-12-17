@@ -1,0 +1,72 @@
+// Hold, drag, release, preview and cancel on the real game canvases.
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+const pw=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
+const out=process.env.GAME_SHOTS;
+if(out)await mkdir(out,{recursive:true});
+const b=await pw[process.env.ENGINE||'chromium'].launch({args:process.env.ENGINE==='webkit'?[]:['--disable-gpu']});
+const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true});
+const errors=[];
+p.on('pageerror',e=>errors.push(e.message));
+p.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
+const act=k=>p.locator('[data-act="'+k+'"]:visible').last().tap();
+const open=async slug=>{
+  await p.goto(new URL(slug+'.html',process.env.GAME_URL||'http://127.0.0.1:8125/').href);
+  await p.waitForSelector('#board');
+  await p.evaluate(()=>document.fonts.ready);
+  await p.waitForTimeout(650);
+};
+const screen=([x,y])=>p.evaluate(([x,y])=>{
+  const r=document.querySelector('#board').getBoundingClientRect(),[u,v]=window.gameScreenPoint(x,y);
+  return [r.x+u,r.y+v];
+},[x,y]);
+const move=async q=>p.mouse.move(...await screen(q),{steps:4});
+const down=async q=>{await move(q);await p.mouse.down();};
+const tap=async q=>p.touchscreen.tap(...await screen(q));
+const read=async()=>p.evaluate(()=>JSON.parse(render_game_to_text()).game);
+const snap=async name=>{
+  await p.waitForTimeout(150);
+  if(out)await p.screenshot({path:out+'/'+name+'.png'});
+};
+try{
+  await open('jelly-orchard');
+  await act('levels');await act('chapter-4');assert.ok(await p.locator('[data-act="stage-50"]').isDisabled());
+  await act('chapter-0');await act('close');
+  await down([83,345]);await move([412,204]);await snap('cut-plan');
+  const guide=(await read()).preview;
+  assert.equal(guide.portions.reduce((a,b)=>a+b,0),100);
+  await p.mouse.up();
+  await p.waitForSelector('#modal.win');
+  assert.match(await p.locator('.chapter-ribbon').textContent(),/1\/10/);
+  await open('bamboo-mist-mahjong');
+  await down([169,225]);await p.waitForTimeout(400);await snap('magnify');
+  assert.ok((await read()).inspecting);
+  await move([317,225]);await snap('expose');
+  const opening=await read();assert.ok(opening.dragTarget>=0);
+  await p.mouse.up();assert.equal((await read()).pairs,1);
+  await open('prism-parade');
+  const initial=await read();await down(initial.targets[0]);await p.waitForTimeout(300);await snap('plan');
+  const forecast=(await read()).plan;assert.ok(forecast.length);
+  await move([170,240]);await p.mouse.up();assert.equal((await read()).runners.length,0);
+  await tap(initial.targets[0]);await p.waitForTimeout(540);await snap('chain');
+  await p.evaluate(()=>advanceTime(2600));
+  assert.equal(initial.remaining-(await read()).remaining,forecast.length);
+  await open('petal-press');
+  const card=await read();
+  await tap(card.tools[1]);await p.waitForTimeout(450);
+  await down(card.tools[0]);await move(card.canvas);await snap('proof');
+  assert.equal((await read()).preview,0);
+  await move([24,165]);await p.mouse.up();assert.deepEqual((await read()).history,[1]);
+  await down(card.tools[0]);await move(card.canvas);await p.mouse.up();
+  await p.waitForSelector('#modal.win');
+  await open('nova-encore');
+  const {buttons,look}=await read();
+  await tap(buttons.tabs[0]);await tap(buttons.paint[5]);await tap(buttons.pieces[1]);
+  await p.waitForTimeout(600);await snap('hair-dye');
+  assert.equal((await read()).look.color,look.color);
+  await tap(buttons.tabs[1]);await tap(buttons.paint[2]);await tap(buttons.pieces[3]);
+  assert.equal((await read()).look.dye,5);
+  await tap(buttons.go);await p.waitForTimeout(1000);await snap('opening-beat');
+  assert.equal((await read()).phase,'show');assert.deepEqual(errors,[]);
+  console.log('Passed chapter jump, plate, loupe, exposed tiles, hold/cancel, stamp, hair dye and rhythm cues.');
+}finally{await b.close();}

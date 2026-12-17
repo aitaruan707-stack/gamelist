@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">Five steps, no reused tiles</title>
+  <desc id="desc">On a four-by-four grid the orange route goes A1, B1, C1. The blue return goes C2, B2, A2.</desc>
+  <defs>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M36 0H0V36" fill="none" stroke="#87acb5" stroke-width="2" opacity=".42"/>
+    </pattern>
+    <g id="ring">
+      <circle r="16" fill="#e3dfd0"/><circle cy="-4" r="15" fill="#205468"/>
+      <path d="M-83 0Q-20 -18 0 -4" fill="none" stroke="#193e51" stroke-width="13" stroke-linecap="round"/>
+      <path d="M-83 -4Q-20 -22 0 -8" fill="none" stroke="#83a1ae" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <g id="right"><path d="M-14 -18L7 0L-14 18" fill="none" stroke="currentColor" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/></g>
+  </defs>
+  <path fill="#245469" d="M0 0H1200V720H0z"/>
+  <g transform="rotate(-4 600 360)">
+    <path fill="#eff2de" d="M65 -100H1124V830H65z"/>
+    <path fill="url(#grid)" d="M65 -100H1124V830H65z"/>
+    <path d="M196 -50V800M204 -50V800" stroke="#e97f68" stroke-width="3"/>
+    <g transform="translate(118)">
+      <use xlink:href="#ring" y="110"/><use xlink:href="#ring" y="235"/><use xlink:href="#ring" y="360"/><use xlink:href="#ring" y="485"/><use xlink:href="#ring" y="610"/>
+    </g>
+    <g font-family="Chalkboard SE, Comic Sans MS, sans-serif" font-size="45" font-weight="bold" text-anchor="middle" fill="#214360">
+      <text x="385" y="138">A</text><text x="525" y="138">B</text><text x="665" y="138">C</text><text x="805" y="138">D</text>
+      <text x="274" y="230">1</text><text x="274" y="340">2</text><text x="274" y="450">3</text><text x="274" y="560">4</text>
+    </g>
+    <path d="M315 160L876 158L873 600L317 603Z" fill="#fffef2" stroke="#163e5d" stroke-linejoin="round" stroke-width="9"/>
+    <path d="M455 161L453 602M595 159L597 601M736 160L734 600M315 270L876 271M316 381L874 379M316 490L874 492" fill="none" stroke="#446485" stroke-width="5"/>
+    <g stroke-linecap="round" fill="none">
+      <path d="M385 215Q496 211 665 215" stroke="#ffb36c" stroke-width="54" opacity=".48"/>
+      <path d="M665 215V325L385 325" stroke="#4bc8e9" stroke-linejoin="round" stroke-width="54" opacity=".4"/>
+      <path d="M388 214Q520 210 665 215" stroke="#e65623" stroke-width="14"/>
+      <path d="M665 214V312Q665 326 650 326L385 324" stroke="#0076ae" stroke-width="14"/>
+    </g>
+    <g color="#e65623"><use xlink:href="#right" x="464" y="213"/><use xlink:href="#right" x="605" y="214"/></g>
+    <g color="#0076ae">
+      <use xlink:href="#right" transform="translate(665 276) rotate(90)"/>
+      <use xlink:href="#right" transform="translate(584 325) rotate(180)"/>
+      <use xlink:href="#right" transform="translate(448 324) rotate(180)"/>
+    </g>
+    <circle cx="385" cy="214" r="24" fill="#e65623"/><circle cx="385" cy="214" r="9" fill="#fff"/>
+    <path d="M665 182L698 215L665 248L632 215Z" fill="#fff" stroke="#e65623" stroke-width="11"/>
+    <path d="M371 354V292L413 304L371 320Z" stroke="#005b94" stroke-width="9" stroke-linejoin="round" fill="#009ed8"/>
+  </g>
+  <g transform="translate(915 549) rotate(-63)">
+    <path d="M-12 8L69 -27H610V43H69Z" fill="#122c36" opacity=".2"/>
+    <path d="M0 0L72 -32H578V32H72Z" fill="#f2be87"/>
+    <path d="M0 0L28 -13V13Z" fill="#1e394b"/>
+    <path d="M71 -32H578V32H71Q87 21 71 11Q87 0 71 -11Q87 -21 71 -32" fill="#ef5531"/>
+    <path d="M71 -32H578V-11H71Q87 -21 71 -32" fill="#ff9774"/>
+    <path d="M71 11H578V32H71Q87 21 71 11" fill="#aa3428"/>
+  </g>
+</svg>

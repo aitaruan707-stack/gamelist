@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 720" width="1200" height="720" role="img" aria-labelledby="title">
+  <title id="title">A stopwatch beside eight puzzle pieces grouped into four moves</title>
+  <defs>
+    <pattern id="ink" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(22)">
+      <circle cx="6" cy="6" r="3.2" fill="#392735"/>
+    </pattern>
+    <path id="tick" d="M0-188v15" stroke="#1c2434" stroke-width="5"/>
+    <g id="ticks">
+      <path d="M0-189v27" stroke="#1c2434" stroke-width="12"/>
+      <use xlink:href="#tick" transform="rotate(6)"/>
+      <use xlink:href="#tick" transform="rotate(12)"/>
+      <use xlink:href="#tick" transform="rotate(18)"/>
+      <use xlink:href="#tick" transform="rotate(24)"/>
+    </g>
+    <g id="quarter">
+      <use xlink:href="#ticks"/>
+      <use xlink:href="#ticks" transform="rotate(30)"/>
+      <use xlink:href="#ticks" transform="rotate(60)"/>
+    </g>
+    <g id="piece" stroke="#1c2434" stroke-linejoin="round">
+      <rect x="-46" y="-40" width="92" height="85" rx="17" fill="#1c2434"/>
+      <rect x="-46" y="-46" width="92" height="83" rx="17" fill="currentColor" stroke-width="7"/>
+      <path d="M-35 12q6 15 23 15h28q20 0 20-20v9q0 13-13 13h-46q-12 0-12-14Z" fill="#1c2434" opacity=".34" stroke="none"/>
+      <path d="M-33-20q0-13 12-13h24" fill="none" stroke="#fff1c0" stroke-width="5" stroke-linecap="round"/>
+      <use xlink:href="#facet"/>
+    </g>
+    <path id="facet" d="M0-28 23-5 0 18-23-5Z" fill="#fff3cb" stroke="none"/>
+    <g id="pair">
+      <path d="M-140-8h50v-22l39 31-39 30V10h-50Z" fill="#182535"/>
+      <rect x="-34" y="-52" width="223" height="109" rx="27" fill="#1c2434"/>
+      <use xlink:href="#piece" x="23"/>
+      <use xlink:href="#piece" x="132"/>
+    </g>
+  </defs>
+  <rect width="1200" height="720" fill="#ffd05b"/>
+  <path d="M0 0H818L557 720H0Z" fill="#fa502d"/>
+  <path d="M0 0H240L0 278ZM0 480 723 226 557 720H0Z" fill="url(#ink)" opacity=".33"/>
+  <path d="M0 242 362 291 0 323ZM0 388 344 378 0 445ZM0 643 422 387 0 690Z" fill="#ffbd43"/>
+  <path d="M854 720 1200 257V720Z" fill="#ffa538"/>
+  <path d="M1029 720 1200 411V720ZM900 0h300v114Z" fill="url(#ink)" opacity=".24"/>
+  <g transform="translate(379 392) rotate(-16)">
+    <g stroke="#1c2434" stroke-width="12">
+      <rect x="-33" y="-296" width="66" height="76" rx="12" fill="#ffad3f"/>
+      <rect x="-60" y="-323" width="120" height="54" rx="12" fill="#fff2c0"/>
+      <path d="M-39-320v40m20-40v40m19-40v40m19-40v40m20-40v40" stroke-width="7"/>
+      <g transform="rotate(47)">
+        <rect x="-20" y="-270" width="40" height="52" fill="#ffe8a6"/>
+        <rect x="-39" y="-284" width="78" height="36" rx="9" fill="#ff703a"/>
+      </g>
+    </g>
+    <circle cy="17" r="244" fill="#1c2434"/>
+    <circle r="235" stroke="#1c2434" stroke-width="13" fill="#ffae35"/>
+    <path d="M-215 31A218 218 0 0 1 110-188" fill="none" stroke="#ffefa9" stroke-width="11"/>
+    <circle r="202" stroke="#1c2434" stroke-width="11" fill="#fff2c8"/>
+    <path d="M0 0V-196A196 196 0 0 1 170 98Z" fill="#ff5836"/>
+    <path d="M0 0V-196A196 196 0 0 1 170 98Z" fill="url(#ink)" opacity=".19"/>
+    <use xlink:href="#quarter"/>
+    <use xlink:href="#quarter" transform="rotate(90)"/>
+    <use xlink:href="#quarter" transform="rotate(180)"/>
+    <use xlink:href="#quarter" transform="rotate(270)"/>
+    <g transform="translate(-29 89)">
+      <circle r="48" fill="#ffcd54" stroke="#1c2434" stroke-width="7"/>
+      <circle r="38" fill="none" stroke="#1c2434" stroke-width="8" stroke-dasharray="4 15.9"/>
+      <path d="M0 0-21-20" stroke="#1c2434" stroke-width="7"/>
+      <circle r="8" fill="#1c2434"/>
+    </g>
+    <path d="M-76-20-61-47 9-16 162 94-10 17Z" fill="#1c2434"/>
+    <circle r="29" fill="#1c2434"/>
+    <circle r="14" fill="#ffb340"/>
+  </g>
+  <g transform="translate(842 169) rotate(8)">
+    <use xlink:href="#pair" color="#f74c32"/>
+    <use xlink:href="#pair" color="#239486" y="128"/>
+    <use xlink:href="#pair" color="#f74c32" y="256"/>
+    <use xlink:href="#pair" color="#239486" y="384"/>
+  </g>
+</svg>

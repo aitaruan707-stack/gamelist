@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 200 120" shape-rendering="crispEdges">
+  <title>Does a local game save travel to the cloud?</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#2067e5"/><stop offset=".8" stop-color="#68d7f7"/></linearGradient>
+    <path id="cloud" d="M0 38V24H4V20H8V16H14V9H19V4H25V0H43V4H49V8H53V16H62V20H67V26H71V39H67V43H62V48H9V44H4V38Z"/>
+    <g id="tile">
+      <path d="M0 0H20V27H0Z" fill="#d17834"/><path d="M0 12H4V16H8V20H4V25H0ZM12 16H16V21H12ZM16 9H20V14H16Z" fill="#a74630"/>
+      <path d="M0 0H20V9H16V13H12V9H4V11H0Z" fill="#228b46"/>
+      <path d="M0 0H20V6H13V8H7V5H0Z" fill="#80ce38"/><path d="M0 0H20V3H0Z" fill="#e0f85d"/>
+    </g>
+    <pattern id="soil" width="20" height="27" patternUnits="userSpaceOnUse" y="104"><use href="#tile"/></pattern>
+    <g id="flare" fill="#fff9bd"><path d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/></g>
+  </defs>
+  <rect width="200" height="120" fill="url(#sky)"/>
+  <path d="M0 70H18V74H37V84H92V79H114V74H122V67H133V61H145V56H200V105H0Z" fill="#93e8f3"/>
+  <path d="M0 82H9V74H21V80H38V91H112V86H136V91H160V85H170V74H178V66H192V61H200V106H0Z" fill="#20a6bd"/>
+  <path d="M0 95H16V91H35V95H49V99H89V94H106V88H126V91H139V96H160V90H181V82H195V79H200V105H0Z" fill="#00799d"/>
+  <rect y="104" width="200" height="16" fill="url(#soil)"/>
+  <use href="#cloud" transform="translate(-19 14) scale(.56)" fill="#abecff"/>
+  <use href="#cloud" transform="translate(168 2) scale(.42)" fill="#8dd9ff"/>
+  <g transform="translate(28 35)">
+    <path d="M-3 4H0V0H54V4H58V8H62V62H58V66H0V62H-3Z" fill="#072c59"/>
+    <path d="M0 5H3V3H51V7H55V11H59V59H56V62H0Z" fill="#ef6328"/>
+    <path d="M0 5H3V3H51V7H55V11H56V57H0Z" fill="#ffba27"/>
+    <path d="M0 5H3V3H12V6H5V26H0Z" fill="#fff6ab"/>
+    <path d="M13 3H48V26H13Z" fill="#082854"/><path d="M17 3H44V23H17Z" fill="#aac6d6"/>
+    <path d="M17 3H25V23H17Z" fill="#f3ffff"/><path d="M34 5H41V20H34Z" fill="#143063"/>
+    <path d="M6 62V33H9V30H49V33H52V62Z" fill="#102b56"/><path d="M9 61V34H49V61Z" fill="#fff5da"/>
+    <path d="M9 34H49V40H9Z" fill="#fe5f49"/><path d="M14 45H44V48H14ZM14 52H36V55H14Z" fill="#6392b2"/>
+  </g>
+  <g transform="translate(115 20)">
+    <use href="#cloud" stroke="#092f65" stroke-width="6" fill="#7ac2ff"/>
+    <use href="#cloud" fill="#c2f1ff"/>
+    <path fill="white" d="M0 34V24H4V20H8V16H14V9H19V4H25V0H43V4H49V8H53V16H62V20H67V26H71V33H65V39H12V36Z"/>
+    <path fill="#0a489e" d="M27 16V11H31V8H42V11H46V21H42V24H38V28H32V21H36V18H40V13H33V16ZM32 31H38V37H32Z"/>
+  </g>
+  <path d="M94 58H102V53H110" stroke="#0f4e98" stroke-width="7" fill="none" stroke-dasharray="5 4"/>
+  <path d="M94 56H102V51H110" stroke="#fff" stroke-width="4" fill="none" stroke-dasharray="5 4"/>
+  <use href="#flare" x="96" y="23"/><use href="#flare" x="21" y="62"/><use href="#flare" x="162" y="83"/>
+</svg>

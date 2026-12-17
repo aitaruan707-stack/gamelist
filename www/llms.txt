@@ -1,32 +1,80 @@
 # Zupilo
-> Independent English browser-game journal with self-hosted HTML5 puzzles, strategy guides and practical browser advice.
 
-Site: https://www.zupilo.net/
-Contact: aitaruan707@gmail.com
-Publisher ads.txt: google.com, pub-2912341234436825, DIRECT, f08c47fec0942fa0
+> 20 free browser games in English with 50 levels per game. Play on mobile or desktop. Progress is saved in your browser.
 
 ## Playable games
-- [Relaxing Block Puzzle](https://www.zupilo.net/games/cozy-blocks.html): Play a free relaxing block puzzle online: place glossy candy pieces on a deep-navy 8×8 board, clear glowing rows and columns, earn coins, and optionally double rewards with a calm thank-you moment—tuned for phone screens.
-- [Color Bus Escape](https://www.zupilo.net/games/bus-parade.html): Free online color bus escape: slide vans by their arrows, clear the parking jam, and board rainbow passengers waiting above—satisfying traffic logic with healing reward doubles.
-- [Fill Every Box](https://www.zupilo.net/games/sand-boxes.html): ASMR sand fill puzzle online: pour layered particles into matching boxes until every tray hits 100%, then claim coins or watch to double—calm, tactile, browser-ready.
-- [Find the Cats](https://www.zupilo.net/games/pastel-cats.html): Find the cats puzzle online: place tuxedo cats on a pastel 5×5 board with gentle rules—one per row and column, never adjacent—then enjoy soft praise and optional reward doubles.
-- [Carnival Physics Cannon](https://www.zupilo.net/games/carnival-cannon.html): Carnival physics cannon online: aim, fire, and topple colorful toy towers with juicy sparks—satisfying knockdown play plus healing coin doubles in your browser.
-- [Calm Bead Drop](https://www.zupilo.net/games/calm-beads.html): Free calm bead drop online: release glossy star beads through pegs, catch the settle, and breathe—stress-relief physics with optional thank-you reward doubles.
-- [Classic Lantern Sudoku](https://www.zupilo.net/games/lantern-sudoku.html): Play classic Sudoku online free: 9×9 grids with row, column and box highlights, notes, hints, and calm reward doubles between boards—built for focus without noise.
-- [Voxel Burger Merge](https://www.zupilo.net/games/voxel-feast.html): Voxel burger merge shooter online: combine numbered turrets, fire glowing beams into voxel snacks, and clear crumbly cubes—arcade merge fun with cozy reward doubles.
-- [Dog Maze Challenge](https://www.zupilo.net/games/dog-maze.html): Free dog maze challenge online: trace a path through a puppy-shaped line maze, mind the walls, and chase the curled tail—zen maze focus with optional thank-you reward doubles.
-- [Jigsaw Card Puzzle](https://www.zupilo.net/games/jigsaw-cards.html): Play Jigsaw Card Puzzle free online: swap vintage picture tiles on green felt until the collage clicks together—calm, nostalgic, and browser-ready with optional reward doubles.
 
-## Guide collections
-- [All guides](https://www.zupilo.net/guides.html)
-- [Puzzle mechanics](https://www.zupilo.net/topics/puzzle-mechanics.html)
-- [Controls & devices](https://www.zupilo.net/topics/controls-and-devices.html)
-- [Playing on the web](https://www.zupilo.net/topics/playing-on-the-web.html)
+- [Jelly Orchard](https://www.zupilo.net/jelly-orchard.html) — Swipe through bouncing fruit jelly in 50 free puzzle levels. Slice the exact number of pieces, separate the stars and keep linked pairs together. [How to play Jelly Orchard](https://www.zupilo.net/jelly-orchard.html#details)
+- [Bamboo Mist Mahjong](https://www.zupilo.net/bamboo-mist-mahjong.html) — Match uncovered tiles in 50 timed mahjong solitaire layouts. Look for open edges, build combos and clear each layered board for free on mobile or desktop. [How to play Bamboo Mist Mahjong](https://www.zupilo.net/bamboo-mist-mahjong.html#details)
+- [Corgi Crystal Guard](https://www.zupilo.net/corgi-crystal-guard.html) — Defend a crystal with a corgi wizard in 50 free tower defense levels. Build towers, switch lanes and focus your spells on shadows that slip through. [How to play Corgi Crystal Guard](https://www.zupilo.net/corgi-crystal-guard.html#details)
+- [Prism Parade](https://www.zupilo.net/prism-parade.html) — Unpack a bright mosaic one color at a time in 50 puzzles. Choose a gem, peel away matching tiles and save a little room for the last few colors. [How to play Prism Parade](https://www.zupilo.net/prism-parade.html#details)
+- [Velvet Eight](https://www.zupilo.net/velvet-eight.html) — Play eight-ball on a seven-foot table. Take on a friend on one screen or face 50 bots. Call pockets, bank shots and use spin to set up your next pot. [How to play Velvet Eight](https://www.zupilo.net/velvet-eight.html#details)
+- [Puffin Rush](https://www.zupilo.net/puffin-rush.html) — Guide your puffins through moving hoops on 50 island flights. Pick up new birds, catch a tailwind and bring the flock home to the lighthouse. [How to play Puffin Rush](https://www.zupilo.net/puffin-rush.html#details)
+- [Glowcap Grove](https://www.zupilo.net/glowcap-grove.html) — Guide a mushroom spirit through 50 nights in Glowcap Grove. Follow fireflies around tree stumps, dodge wisps and keep your light burning until dawn. [How to play Glowcap Grove](https://www.zupilo.net/glowcap-grove.html#details)
+- [Sunbay Express](https://www.zupilo.net/sunbay-express.html) — Run a seaside toll plaza through 50 shifts. Swipe across gates to collect fares, build new lanes and watch drivers switch to shorter queues. [How to play Sunbay Express](https://www.zupilo.net/sunbay-express.html#details)
+- [Wildheart Valley](https://www.zupilo.net/wildheart-valley.html) — Recruit bears, foxes and healing deer across 50 woodland battles. Drag cards into formation, merge matching animals and focus your team on a rival. [How to play Wildheart Valley](https://www.zupilo.net/wildheart-valley.html#details)
+- [Vault Vortex](https://www.zupilo.net/vault-vortex.html) — Draw a path through 50 treasure vaults. Sweep coins and jewels into your magnetic cleaner, sort them by color and spend your earnings on upgrades. [How to play Vault Vortex](https://www.zupilo.net/vault-vortex.html#details)
+- [Spin Harbor](https://www.zupilo.net/spin-harbor.html) — Play table tennis to 11 and win by two. Brush the ball sideways to curve a return, drive with topspin or pull back for a short serve. [How to play Spin Harbor](https://www.zupilo.net/spin-harbor.html#details)
+- [Riviera Tennis](https://www.zupilo.net/riviera-padel.html) — Play a tennis tie-break on clay or switch to padel on a glass court. Aim your serve across the net, then alternate deep drives and lobs. [How to play Riviera Tennis](https://www.zupilo.net/riviera-padel.html#details)
+- [Sugar Shatter](https://www.zupilo.net/sugar-shatter.html) — Crack glossy candy figures across 50 orders. Tap or hold to charge a slice, swipe through a sculpture and upgrade your candy workshop with each payout. [How to play Sugar Shatter](https://www.zupilo.net/sugar-shatter.html#details)
+- [Nitro Skyline](https://www.zupilo.net/nitro-skyline.html) — Race above the bay on 50 sunset tracks. Draft behind your rival, launch off ramps and land a barrel roll to charge your nitro. [How to play Nitro Skyline](https://www.zupilo.net/nitro-skyline.html#details)
+- [Tempest Tails](https://www.zupilo.net/tempest-tails.html) — Plot a course around reefs on 50 voyages. Gather stars from ghost ships and follow the lighthouse beacon back to port. [How to play Tempest Tails](https://www.zupilo.net/tempest-tails.html#details)
+- [Petal Press](https://www.zupilo.net/petal-press.html) — Match a postcard by stamping one color at a time. Choose which ink goes on top, peel away masks and complete 50 prints across 20 designs. [How to play Petal Press](https://www.zupilo.net/petal-press.html#details)
+- [Finfolk Bay](https://www.zupilo.net/finfolk-bay.html) — Chase golden fish through the reefs on 50 fishing trips. Track the value of each catch, reel it aboard and upgrade your boat gear. [How to play Finfolk Bay](https://www.zupilo.net/finfolk-bay.html#details)
+- [Feather Flight](https://www.zupilo.net/feather-flight.html) — Play badminton to 7 or 21 points. Serve diagonally, draw your opponent forward with a drop shot and time a jump smash into the open court. [How to play Feather Flight](https://www.zupilo.net/feather-flight.html#details)
+- [Nova Encore](https://www.zupilo.net/nova-encore.html) — Choose an outfit, hair color and accessories for each fan request. Take your look on stage and tap three rhythm lanes on a 50-stop pop tour. [How to play Nova Encore](https://www.zupilo.net/nova-encore.html#details)
+- [Mesa Moto](https://www.zupilo.net/mesa-moto.html) — Ride a dirt bike across 50 red-rock trials. Load the suspension for a bigger jump, land flips for nitro and race the clock. [How to play Mesa Moto](https://www.zupilo.net/mesa-moto.html#details)
 
-## Key pages
-- [Games lobby](https://www.zupilo.net/games.html)
+## Featured guides
+
+- [How to make four pieces with two cuts in Jelly Orchard](https://www.zupilo.net/guides/jelly-orchard-slicing.html) — Try two different cuts on levels 2 and 3 of Jelly Orchard, then use the same trick to keep the sugar threads intact on level 25.
+- [Which tiles should you match first in Bamboo Mist Mahjong?](https://www.zupilo.net/guides/bamboo-mist-mahjong-pairs.html) — Find three opening pairs on level 1 of Bamboo Mist Mahjong and learn how to spot the tile each match will free.
+- [Where to spend your first 50 shards in Corgi Crystal Guard](https://www.zupilo.net/guides/corgi-crystal-guard-towers.html) — Build two towers on level 1 of Corgi Crystal Guard, then decide whether to upgrade a tower or add one near the crystal.
+- [How to pause a game and save your progress on Zupilo](https://www.zupilo.net/guides/controls-and-progress.html) — Learn the touch and keyboard controls, read a tip without losing time and check which levels your browser has saved on Zupilo.
+
+## More guides
+
+- [Why keep an empty bottle in sorting puzzles?](https://www.zupilo.net/guides/sorting-puzzles.html) — Follow two bottle-sorting examples to see which moves open a route and which leave every bottle blocked.
+- [How to choose a match when moves are limited](https://www.zupilo.net/guides/match-3-move-budget.html) — Compare goal progress, setup moves and possible cascades before spending your last few swaps.
+- [How to check touch controls on your phone](https://www.zupilo.net/guides/touch-controls-portrait-vs-landscape.html) — Compare taps, drags and swipes, then check which screen orientation keeps the controls within reach.
+- [What should you check before playing a browser game?](https://www.zupilo.net/guides/are-free-browser-games-safe.html) — Identify the real start button, review permission prompts and check save behavior before your first session.
+- [How we write and check our game guides](https://www.zupilo.net/guides/how-we-curate-games.html) — How Zupilo states example rules, uses browser documentation and checks corrections.
+- [What should parents check in the first round?](https://www.zupilo.net/guides/a-parents-guide.html) — Check the opening round, menus, external links, saves and stopping point together.
+- [Where do browser games save your progress?](https://www.zupilo.net/guides/browser-game-save-data.html) — Check local saves, browser profiles and cloud accounts before clearing data or switching devices.
+- [Why do arrow keys scroll instead of moving the game?](https://www.zupilo.net/guides/keyboard-controls-not-working.html) — Check focus, listed keys and open menus when the board ignores input or the page scrolls.
+- [Why is a browser game loading slowly or lagging?](https://www.zupilo.net/guides/browser-game-lag.html) — Separate loading delays, uneven animation and late input, then compare one relevant change at a time.
+- [How to plan a route through a logic puzzle](https://www.zupilo.net/guides/plan-a-puzzle-route.html) — Count exact distances, track used tiles and protect the next checkpoint in a worked grid example.
+- [How should you plan timed and move-limited puzzles?](https://www.zupilo.net/guides/timed-vs-move-limited-puzzles.html) — Compare setup moves, decision time and input when a puzzle limits moves, time or both.
+- [Which settings make browser games easier to control?](https://www.zupilo.net/guides/accessible-browser-game-settings.html) — Check target spacing, keyboard navigation, piece labels and motion settings in a short opening round.
+
+## Topics and collections
+
+- [Free Puzzle Games for Slicing, Matching and Printing](https://www.zupilo.net/collections/puzzle.html) — Want to plan a few moves ahead? Work backward through the ink layers in Petal Press. For a puzzle against the clock, try Bamboo Mist Mahjong.
+- [Free Sports Games • Pool, Tennis and Badminton](https://www.zupilo.net/collections/sports.html) — Share a screen for eight-ball, try a tennis tie-break on clay or practice a spinning serve in table tennis. For a short badminton match, choose seven points.
+- [Free Action Games • Flying, Survival and Sailing](https://www.zupilo.net/collections/action.html) — In Puffin Rush you steer a whole flock. If you prefer to pick your own route, weave around tree stumps in Glowcap Grove or sail between reefs in Tempest Tails.
+- [Free Racing Games • Dirt Bikes and Stunt Cars](https://www.zupilo.net/collections/racing.html) — Race the clock on a dirt bike in Mesa Moto or chase a rival above the bay in Nitro Skyline. Both reward clean landings, but the run-up to each ramp feels different.
+- [Free Strategy Games • Tower Defense, Merging and Management](https://www.zupilo.net/collections/strategy.html) — Choose where to build in Corgi Crystal Guard, who goes in the front row in Wildheart Valley or when to open another toll booth in Sunbay Express.
+- [Free Casual Games • Fishing, Collecting, Candy and Music](https://www.zupilo.net/collections/casual.html) — Try a steady hand with the fishing line or draw a path through a vault of gems. For a faster beat, put a stage outfit together and tap along in Nova Encore.
+- [Game Strategy and Level Walkthroughs](https://www.zupilo.net/topics/game-strategy.html) — Plan a first move in Jelly Orchard, Bamboo Mist Mahjong or Corgi Crystal Guard. Each guide shows which level to open and how to check the result.
+- [Puzzle Strategy for Sorting, Matching and Routes](https://www.zupilo.net/topics/puzzle-mechanics.html) — See when to keep an empty slot, how to count moves in a match-three puzzle and which paths leave space to reach the next checkpoint.
+- [Browser Game Controls on Mobile and Desktop](https://www.zupilo.net/topics/controls-and-devices.html) — Check keyboard focus, touch gestures, screen orientation and accessibility settings. Find out what to try when a game stutters or a swipe misses.
+- [Playing Browser Games • Saves and Permissions](https://www.zupilo.net/topics/playing-on-the-web.html) — Learn where your game saves live, what to check before clearing site data and how to review browser permissions with a child.
+- [How Zupilo Selects and Checks Game Guides](https://www.zupilo.net/topics/editorial.html) — See how the Zupilo editorial team verifies controls, tests puzzle examples and uses browser documentation to check technical explanations.
+
+## Explore Zupilo
+
+- [Home](https://www.zupilo.net/)
+- [All games](https://www.zupilo.net/games.html)
+- [Guides](https://www.zupilo.net/guides.html)
+- [Topics](https://www.zupilo.net/topics.html)
 - [About](https://www.zupilo.net/about.html)
 - [Editorial policy](https://www.zupilo.net/editorial-policy.html)
-- [Privacy](https://www.zupilo.net/privacy-policy.html)
 - [Contact](https://www.zupilo.net/contact.html)
+- [Privacy policy](https://www.zupilo.net/privacy-policy.html)
+- [Terms of use](https://www.zupilo.net/terms-of-service.html)
+
+## Data and feeds
+
+- [Game catalog (JSON)](https://www.zupilo.net/api/v1/games.json)
 - [Sitemap](https://www.zupilo.net/sitemap.xml)
+- [Guides (RSS)](https://www.zupilo.net/rss.xml)

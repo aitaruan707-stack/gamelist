@@ -3,11 +3,27 @@
    browsers never serve stale HTML/JSON/JS while iterating on the site. */
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { tmpdir } from 'node:os';
+import { createComments } from './core/comments-server.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const PORT = process.env.PORT || 8124;
+
+// One local writer, optionally serving both preview ports. Keep author hashes out of the web root.
+// The preview often stays open across rebuilds. Refresh the permitted games
+// from the published catalogue without replacing the serialized comment writer.
+const slugs = [];
+async function refreshCatalogue() {
+  const catalogue = JSON.parse(await readFile(join(root,'api/v1/games.json'),'utf8'));
+  slugs.splice(0,slugs.length,...catalogue.map(game=>game.slug));
+}
+await refreshCatalogue();
+const file = resolve(process.env.ZUPILO_COMMENTS_FILE || join(tmpdir(),'zupilo-comments', PORT+'.json'));
+if (file.startsWith(root)) throw new Error('Store comments outside the public website folder.');
+const comments = createComments({file, slugs});
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -22,6 +38,7 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
   '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.mp3': 'audio/mpeg',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
@@ -30,33 +47,49 @@ const MIME = {
   '.webmanifest': 'application/manifest+json'
 };
 
-createServer(async (req, res) => {
+async function serve(req, res) {
   let p = '';
   try {
     p = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    if (p === '/api/v1/comments') {
+      await refreshCatalogue();
+      return await comments(req, res);
+    }
     if (p.endsWith('/')) p += 'index.html';
     const file = normalize(join(root, p));
     if (!file.startsWith(root)) { res.writeHead(403, { 'Cache-Control': 'no-store' }); res.end('Forbidden'); return; }
     const body = await readFile(file);
-    res.writeHead(200, {
+    const headers = {
       'Content-Type': MIME[extname(file).toLowerCase()] || 'application/octet-stream',
-      'Cache-Control': 'no-store',
-      'Access-Control-Allow-Origin': '*'
-    });
-    res.end(body);
-  } catch (e) {
-    /* A missing document gets the real 404 page (still with a 404 status), so a broken link
-       looks like a maintained site. Missing assets keep the plain status-only response. */
-    const ext = extname(p).toLowerCase();
-    if (p.endsWith('.html') || !ext) {
-      try {
-        const page = await readFile(join(root, '404.html'));
-        res.writeHead(404, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
-        res.end(page);
+      'Cache-Control': 'no-store'
+    };
+    // Mobile browsers can probe a video with a tiny byte range before playback.
+    if (headers['Content-Type'].startsWith('video/')) {
+      headers['Accept-Ranges'] = 'bytes';
+      const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (range) {
+        const start = range[1] ? Number(range[1]) : Math.max(0, body.length - Number(range[2]));
+        const end = range[1] && range[2] ? Math.min(body.length - 1, Number(range[2])) : body.length - 1;
+        if (start > end) {
+          res.writeHead(416, { 'Content-Range': 'bytes */' + body.length });
+          res.end();
+          return;
+        }
+        res.writeHead(206, { ...headers,
+          'Content-Length': end - start + 1,
+          'Content-Range': 'bytes ' + start + '-' + end + '/' + body.length
+        });
+        res.end(body.subarray(start, end + 1));
         return;
-      } catch { /* 404.html not built yet — fall through */ }
+      }
     }
+    res.writeHead(200, { ...headers, 'Content-Length': body.length });
+    res.end(body);
+  } catch {
     res.writeHead(404, { 'Cache-Control': 'no-store' });
     res.end('Not found');
   }
-}).listen(PORT, '0.0.0.0', () => console.log('Zupilo preview on :' + PORT + ' (no-store)'));
+}
+for (const port of new Set([PORT, process.env.PREVIEW_ALIAS].filter(Boolean).map(Number))) {
+  createServer(serve).listen(port,'127.0.0.1', () => console.log('Zupilo preview on :' + port + ' (no-store)'));
+}

@@ -3,8 +3,8 @@
   "short_name": "Zupilo",
   "start_url": "/",
   "display": "standalone",
-  "theme_color": "#332054",
-  "background_color": "#fff0eb",
+  "theme_color": "#ffffff",
+  "background_color": "#fffcf8",
   "icons": [
     {
       "src": "/assets/brand/zupilo-mark.svg",
