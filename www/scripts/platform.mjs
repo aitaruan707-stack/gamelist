@@ -5,6 +5,7 @@ import { ARTICLES as ORIGINAL_ARTICLES } from './content.articles.mjs';
 import { NEW_ARTICLES, ARTICLE_DETAILS } from './content.expansion.mjs';
 import { FEATURED } from './content.featured.mjs';
 import { EVIDENCE } from './content.evidence.mjs';
+import { privacyPolicy, termsOfUse } from './policies.mjs';
 import { genreLinks, genrePage, genreInfo } from './genre-pages.mjs';
 import { library, groups, keywords } from './library.mjs';
 
@@ -16,6 +17,7 @@ const write = (path, contents) => {
   if (!existsSync(file) || readFileSync(file, 'utf8') !== contents) writeFileSync(file, contents);
 };
 const site = JSON.parse(read('site.json'));
+const {video} = JSON.parse(read('api/v1/config.json'));
 const origin = base.replace(/\/$/, '');
 for (const dir of ['guides','topics','collections']) mkdirSync(folder + dir, {recursive:true});
 const displayDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
@@ -175,24 +177,12 @@ ${search}
 function footer() {
   return `<footer class="site-footer"><div class="wrap"><div class="footer-main"><div>${brand.replace('logo-dark','logo-light')}<p>Free browser games<br> and illustrated guides.</p></div>
 <div><p class="footer-label">Explore</p><nav aria-label="Footer navigation"><a href="/games.html">Playable games</a><a href="/guides.html">All guides</a><a href="/topics.html">Browse topics</a><a href="/about.html">About Zupilo</a></nav></div>
-<div><p class="footer-label">Information</p><nav aria-label="Editorial and legal"><a href="/editorial-policy.html">Editorial policy</a><a href="/contact.html">Contact & corrections</a><a href="/privacy-policy.html">Privacy</a><a href="/terms-of-service.html">Terms</a></nav></div>
+<div><p class="footer-label">Information</p><nav aria-label="Editorial and legal"><a href="/editorial-policy.html">Editorial policy</a><a href="/contact.html">Contact & corrections</a><a href="/privacy-policy.html">Privacy</a><a href="/privacy-policy.html#privacy-choices">Cookie settings</a><a href="/terms-of-service.html">Terms</a></nav></div>
 <div class="footer-description"><p class="footer-label">Games by genre</p>${genreLinks('',true)}</div></div>
 <div class="footer-bottom"><span>© 2026 Zupilo</span><span>Independent browser games & guides</span><a href="/rss.xml">RSS feed</a></div></div></footer>`;
 }
-function analyticsTag() {
-  return `<script>
-if (location.hostname === ${json(site.domain)}) {
-const script = document.createElement('script');
-script.async = true;
-script.src = 'https://www.googletagmanager.com/gtag/js?id=' + ${json(site.analytics)};
-document.head.append(script);
-window.dataLayer=window.dataLayer||[];
-function gtag(){window.dataLayer.push(arguments);}
-gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
-gtag('js',new Date());
-gtag('config',${json(site.analytics)},{allow_google_signals:false,allow_ad_personalization_signals:false});
-}
-</script>`;
+function privacyTag(measure) {
+  return `<script defer src="/assets/js/privacy.js" data-host="${e(site.domain)}" data-measurement="${e(site.analytics)}" data-measure="${measure?'yes':'no'}"></script>`;
 }
 function breadcrumbs(items) {
   return `<nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li>${items.map(([name, path]) => `<li>${path ? `<a href="${path}">${e(name)}</a>` : `<span aria-current="page">${e(name)}</span>`}</li>`).join('')}</ol></nav>`;
@@ -236,7 +226,7 @@ ${hasShelf ? '<link rel="stylesheet" href="/assets/css/game-art.css"><script src
 <meta name="twitter:image" content="${origin}${art.src}"><meta name="twitter:image:alt" content="${e(art.alt)}">
 ${index ? `<script type="application/ld+json">${json({ '@context': 'https://schema.org', '@graph': graph })}</script>` : ''}
 ${index ? `<meta name="google-adsense-account" content="${e(site.publisher)}">` : ''}
-${measure ? analyticsTag() : ''}
+${measure || path === '/privacy-policy.html' ? privacyTag(measure) : ''}
 
 <script src="/assets/js/journal.js" defer></script>${active==='games'?'<script type="module" src="/assets/js/library.js"></script>':''}
 </head><body class="${active==='home'?'home-page':active==='games'?'catalog-page':'inner-page'}">${nav(active,path)}
@@ -422,13 +412,11 @@ const info = [
     '<section><h2>Explain something a reader can use</h2><p>Every guide should answer a specific question. We state the assumptions behind a puzzle example, explain the effect of a move and give the reader a way to check whether the reasoning applies to their board. Browser guides follow a small sequence of observable checks.</p></section><section><h2>Sources and examples</h2><p>Technical passages link to relevant browser help or web-platform documentation. The source list sits beside each article. Original worked examples are illustrations of rules, with enough detail to follow the reasoning. A play-test claim should identify the release, device and conditions observed.</p><p>Controls, menus and storage behavior can vary by browser and game. When advice depends on a setting, the guide should tell readers what to look for and what might change.</p></section><section><h2>AI assistance and attribution</h2><p>We use AI assistance for drafting and illustration. We check example steps, source relevance, internal consistency and the connection between the article and its title before publication. Articles use the Zupilo Editorial byline. Worked examples state their own rules.</p></section><section><h2>Dates and corrections</h2><p>The update date reflects a substantive edit to the guide. We do not refresh it automatically each time a page is built. To report an issue, send the article URL, the passage in question and a short description of what happened. We use that information to check the source or example and amend the relevant guidance.</p><p>Our <a href="/contact.html">contact page</a> lists the editorial email address.</p></section>'],
   ['/contact.html', 'Contact & corrections', 'Tell us about an article, a broken link or a browser setting that needs checking.', '',
     `<section><h2>Write to Zupilo</h2><p>Email <a href="mailto:${e(site.contact)}">${e(site.contact)}</a> for editorial questions, corrections and problems with the website.</p></section><section><h2>Help us find the issue</h2><p>Include the page address and the sentence or step you are asking about. For a browser problem, mention the device and browser you used, what you expected to happen and what happened instead.</p><p>For a rule example, point to the move or assumption that needs checking. A clear description helps us reproduce the situation and correct the relevant passage.</p></section><section><h2>What happens next</h2><p>We check the report against the article and its sources. A substantive change receives an updated date on the page. Our <a href="/editorial-policy.html">editorial policy</a> describes how we handle sources and corrections.</p></section>`],
-  ['/privacy-policy.html', 'Privacy policy', 'How the Zupilo journal handles site measurement, advertising cookies and contact messages.', '',
-    '<section><h2>Site measurement</h2><p>Zupilo has no account or payment system. We use Google Analytics on public pages. Analytics storage, advertising storage and advertising personalization default to denied until consent is granted where required. <a href="https://policies.google.com/technologies/partner-sites">Read how Google processes data from partner sites.</a></p></section><section><h2>Local game saves and search</h2><p>Each game saves unlocked levels, scores, stars, coins, boosters, reward history and settings in this browser using IndexedDB or local storage. Clearing site data erases these local saves. An unfinished round may restart when you reload. Guide search filters titles and descriptions locally in your browser.</p></section><section><h2>Player comments</h2><p>When shared comments are enabled, the name you choose, your comment and its posting time are public. Use a nickname and leave out personal information. A cookie identifies your browser so you can delete your own messages for up to 180 days. If you clear it or lose access to the device, contact us for help with removal. Where the form says comments are private to this browser, they stay in its local storage.</p></section><section><h2>Advertising and contact</h2><p>Zupilo uses Google AdSense and an authorized <code>ads.txt</code> publisher record to support free browser puzzles and strategy guides. Google and its partners may use cookies or storage to serve and measure ads in line with regional consent rules. Manage ad personalization in <a href="https://myadcenter.google.com/">Google My Ad Center</a> or learn more in <a href="https://policies.google.com/technologies/ads">Google’s advertising policies</a>. If you email us, we receive only the information you send. Use the <a href="/contact.html">contact page</a> for privacy questions.</p></section>'],
-  ['/terms-of-service.html', 'Terms of use', 'Read the terms for using Zupilo guides, linking to articles and checking examples against your game or browser.', '',
-    '<section><h2>Reading and linking</h2><p>Zupilo makes its guides available for personal reading. The writing and art remain the property of their respective owners. You may link to journal pages. Reuse beyond applicable exceptions requires permission.</p></section><section><h2>Examples and browser behavior</h2><p>Articles describe specific worked examples and general browser behavior. Game rules, device settings and browser interfaces can vary. Read the assumptions in an example and check relevant settings on your own device.</p></section><section><h2>Corrections</h2><p><a href="/contact.html">Contact Zupilo</a> if you believe a passage needs correction or a link is broken. The <a href="/editorial-policy.html">editorial policy</a> explains the approach to sources and updates.</p></section>']
+  ['/privacy-policy.html', 'Privacy policy', 'Manage optional analytics and learn how Zupilo handles game saves, cookies, video rewards and comments.', '', privacyPolicy(video)],
+  ['/terms-of-service.html', 'Terms of use', 'How to use Zupilo games and guides, what happens to in-game rewards and how to report a problem.', '', termsOfUse]
 ];
 for (const [path, title, description, active, body] of info) publish({ path, title, description, active, measure: active === 'about', crumbs: [[title, path]], main: `<article class="wrap info">${breadcrumbs([[title]])}<header class="page-intro"><p class="eyebrow">Zupilo</p><h1>${e(title)}</h1><p class="lead">${e(description)}</p></header><div class="prose">${body}</div></article>` });
-publish({ path: '/404.html', title: 'Page not found', description: 'Find a free browser game or search illustrated guides on Zupilo.', index: false, measure: false, main: '<section class="wrap missing"><p class="eyebrow">404 · Page not found</p><h1>We couldn’t find that page.</h1><p class="lead">Choose a game to play or <a href="/guides.html">find a guide</a> by title or topic.</p><a class="button" href="/games.html">Browse games</a></section>' });
+publish({ path: '/404.html', title: 'Page not found', description: 'Find a free browser game or search illustrated guides on Zupilo.', index: false, measure: false, main: '<section class="wrap missing"><p class="eyebrow">404 · Page not found</p><h1>We couldn’t find that page.</h1><p class="lead">Choose a game to play or <a href="/guides.html">find a guide</a> by title or topic.</p><a class="button" href="/games.html">Browse games</a>'+genreLinks()+'</section>' });
 write('rss.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Zupilo journal</title><link>${origin}/</link><description>Browser puzzles, strategy and web know-how.</description><language>en</language>${ARTICLES.map(a => `<item><title>${e(a.title)}</title><link>${origin}${articleUrl(a)}</link><guid>${origin}${articleUrl(a)}</guid><description>${e(a.answer)}</description></item>`).join('')}</channel></rss>\n`);
 write('site.webmanifest', JSON.stringify({ name: 'Zupilo', short_name: 'Zupilo', start_url: '/', display: 'standalone', theme_color: '#ffffff', background_color: '#fffcf8', icons: [{ src: '/assets/brand/zupilo-mark.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }, { src: '/assets/brand/zupilo-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/assets/brand/zupilo-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }] }, null, 2) + '\n');
 return pages;

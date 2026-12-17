@@ -148,9 +148,9 @@ export function lossSummary({id,state,level,reason}){
 export function actions({won,levelsOnly,video,itemIds}){
   const side=(act,art,text)=>'<button class="result-side" data-act="'+act+'" aria-label="'+text+'" title="'+text+'">'+icon(art)+'</button>';
   const [act,title,glyph]=!won?['restart','Try again','restart']:levelsOnly?['levels','Levels','grid']:['next','Next level','play'];
-  const gift=video?`<button class="result-offer" data-act="offers" aria-label="Preview video bonus, ${video.coins} coins and ${video.stock.reduce((a,b)=>a+b,0)} boosters">
+  const gift=video?`<button class="result-offer" data-act="offers" aria-label="Preview ${video.provider==='demo'?'demo':'video'} bonus, ${video.coins} coins and ${video.stock.reduce((a,b)=>a+b,0)} boosters">
     <i class="shine-strip"></i>${treasure}
-    <span class="offer-gold"><span>${icon('play')}Video bonus</span><b>${icon('coin')}+${video.coins}</b></span>
+    <span class="offer-gold"><span>${icon('play')}${video.provider==='demo'?'Demo bonus':'Video bonus'}</span><b>${icon('coin')}+${video.coins}</b></span>
     <span class="boost-bundle">${itemIds.map((item,i)=>'<span>'+boosterIcon(item)+'<b>+'+video.stock[i]+'</b></span>').join('')}</span>
   </button>`:'';
   return `<div class="finish-actions">${gift}<div class="result-nav">

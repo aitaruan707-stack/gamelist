@@ -204,7 +204,7 @@ export function details(g,games,stages,art={path:coverPath(g.id),width:960,heigh
           <noscript>Enable JavaScript to read and post comments.</noscript>
         </section>
       </div>
-      ${portal?`<footer class="detail-end"><a href="./" aria-label="Zupilo home">Zupilo</a><a href="games.html">Games</a><a href="guides.html">Guides</a><a href="privacy-policy.html">Privacy</a><a href="contact.html">Contact</a></footer>`:''}
+      ${portal?`<footer class="detail-end"><a href="./" aria-label="Zupilo home">Zupilo</a><a href="games.html">Games</a><a href="guides.html">Guides</a><a href="privacy-policy.html">Privacy</a><a href="privacy-policy.html#privacy-choices">Cookie settings</a><a href="terms-of-service.html">Terms</a><a href="contact.html">Contact</a></footer>`:''}
     </div>
   </section>`;
 }
